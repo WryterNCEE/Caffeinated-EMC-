@@ -1,0 +1,18 @@
+# Dependency updates as pull requests (roadmap T-7). Each one goes through CI — the locked
+# restore, both test cultures — and through the lab's change control before any release uses it:
+# a package update is a software change like any other (ISO/IEC 17025 7.11, docs/release-process.md).
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      test-tooling:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "coverlet*"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

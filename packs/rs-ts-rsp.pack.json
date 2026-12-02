@@ -1,0 +1,40 @@
+{
+  "Schema": 1,
+  "Name": "R&S TS-RSP RF switch panel",
+  "Description": "Relay panel driven through an R&S IEC-TTL interface. Wire protocol decoded 2026-09-21 from an NI I/O Trace capture of EMC32 on a live bench: relays are bits in 8-bit output registers, written as WD<data><register>10 with NO line terminator, one register per write. It answers *IDN? (R&S,IEC-TTL-INTERFACE,...) but WITHOUT EOI, so the transport must stop reads at LF: use visa://GPIB0::<addr>::INSTR?termchar=lf. Named paths are rack wiring, not protocol - they come from the EMC32 device list import, never from this pack.",
+  "Match": ["IEC-TTL-INTERFACE", "IECTTL"],
+  "Class": "SwitchUnit",
+  "Model": "R&S TS-RSP",
+  "Quirks": {
+    "expectIdn": "IEC-TTL-INTERFACE",
+    "timeoutMs": "2500"
+  },
+  "SwitchMap": {
+    "CommandTemplate": "WD{data}{reg}10",
+    "InitCommands": ["WD039810", "WD009210", "WD009310", "WD009410", "WD009510", "WD008D10", "WD008E10"],
+    "RunStartCommands": ["WD009210", "WD009310", "WD009410"],
+    "InterWriteDelayMs": 150,
+    "Relays": [
+      { "Name": "K1",  "Register": "95", "Bit": 0, "Verified": true },
+      { "Name": "K2",  "Register": "95", "Bit": 1, "Verified": true },
+      { "Name": "K3",  "Register": "95", "Bit": 2, "Verified": true },
+      { "Name": "K4",  "Register": "95", "Bit": 3, "Verified": true },
+      { "Name": "K5",  "Register": "95", "Bit": 4, "Verified": true },
+      { "Name": "K6",  "Register": "95", "Bit": 5, "Verified": true },
+      { "Name": "K7",  "Register": "95", "Bit": 6, "Verified": true },
+      { "Name": "K8",  "Register": "95", "Bit": 7, "Verified": false },
+      { "Name": "K10", "Register": "94", "Bit": 0, "Verified": false },
+      { "Name": "K11", "Register": "94", "Bit": 1, "Verified": false },
+      { "Name": "K12", "Register": "94", "Bit": 2, "Verified": true },
+      { "Name": "K13", "Register": "94", "Bit": 3, "Verified": false }
+    ],
+    "Paths": []
+  },
+  "VerifyAtBench": [
+    "K1-K7 (register 95) and K12 (register 94 bit 2) are proven by capture; K8, K10, K11 and K13 are the consistent reading of the same pattern but were never seen moving - a Physical unit refuses to move them until a capture of a path that uses them (conducted / BCI / TT) marks them verified",
+    "registers 8D and 8E (zeroed at init) and control register 98 (init writes 03) - purpose unknown",
+    "RO<register>10 reads a register (EMC32: RO8310 -> 255, relay feedback / opto inputs?) - not used by this driver",
+    "never send device clear: a selected device clear may drop every relay",
+    "the relay-to-bit map may be specific to how a given TS-RSP was built - re-capture on a different rack"
+  ]
+}

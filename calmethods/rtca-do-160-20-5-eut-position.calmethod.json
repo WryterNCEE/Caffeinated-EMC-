@@ -1,0 +1,36 @@
+{
+  "Schema": 1,
+  "Id": "rtca-do-160-20-5-eut-position",
+  "Name": "RTCA DO-160 §20.5 · probe at the EUT position (anechoic chamber)",
+  "Standard": "RTCA DO-160G, Section 20.5 (anechoic chamber method)",
+  "Description": "The field is calibrated with the probe where the EUT will sit (or elsewhere with the identical antenna-to-probe geometry) and no EUT present; the drive per frequency is recorded and replayed during the test with CW, square-wave AM or pulse modulation per the category. Antenna at least 1 m away, the same distance for calibration and test; extra antenna positions when the beam does not cover the EUT.",
+  "Positions": [
+    {
+      "Index": 1,
+      "Label": "REF",
+      "XCm": 0,
+      "YCm": 0,
+      "Note": "where the EUT will sit, at the antenna distance used for the test"
+    }
+  ],
+  "LevelSetting": "ConstantField",
+  "Uniformity": {
+    "WindowDb": 0,
+    "MinimumFraction": 0,
+    "RelaxedWindowDb": null,
+    "RelaxedMaxFraction": 0,
+    "RelaxedBelowHz": null,
+    "Reference": "SinglePoint"
+  },
+  "LevelFactor": 1.0,
+  "Linearity": {
+    "Enabled": false,
+    "StepDb": 5.1,
+    "MinDropDb": 3.1,
+    "MaxDropDb": 7.1
+  },
+  "MaxStepPercent": 1.0,
+  "ValidityDays": 365,
+  "ProbePlacement": "At the EUT position; every EUT face directly exposed or the omission justified.",
+  "AntennaPlacement": "≥ 1 m from the EUT, identical for calibration and test."
+}

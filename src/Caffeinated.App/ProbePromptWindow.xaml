@@ -1,0 +1,32 @@
+<Window x:Class="Caffeinated.App.ProbePromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App"
+        Title="Caffeinated EMC — Probe position" MinWidth="520" MaxWidth="760" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="True"
+        Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextBrush}">
+    <!-- Before a calibration keys RF: where the probe must be, drawn on the grid that the operator sees (with a ring
+         around the position of this step), and what will occur. DataContext is the view model of the Calibrate tab,
+         thus the picture is the picture of the tab. The prompt is shown owned (Dialogs.ShowOwned): the other
+         windows continue to respond. -->
+    <StackPanel Margin="18,16,18,14">
+        <TextBlock x:Name="Heading" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <Border Margin="0,10,0,0" Padding="8" CornerRadius="4" BorderThickness="1"
+                Background="{DynamicResource ContentBrush}" BorderBrush="{DynamicResource LineBrush}"
+                Visibility="{Binding UniformField, Converter={StaticResource BoolToVis}}">
+            <local:UniformGridControl Positions="{Binding Positions}" Caption="{Binding Caption}" Cells="{Binding Cells}" MinWidth="460" Height="230"/>
+        </Border>
+        <TextBlock x:Name="Detail" Margin="0,10,0,0" TextWrapping="Wrap"/>
+        <TextBlock Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}"
+                   Visibility="{Binding UniformField, Converter={StaticResource BoolToVis}}"
+                   Text="OK keys RF at the first frequency and levels the field at the probe. Make sure that no person is at the antenna. Make sure that the probe is at the position that the picture shows. Make sure that its axis is as the lab's procedure specifies. Cancel runs nothing."/>
+        <TextBlock Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}"
+                   Visibility="{Binding UniformField, Converter={StaticResource InverseBoolToVis}}"
+                   Text="OK keys RF at the first frequency and levels the field at the probe. Make sure that no person is at the antenna. Make sure that the probe is at the position that the lab's procedure gives. Make sure that its axis is as the procedure specifies. Cancel runs nothing."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Cancel" MinWidth="84" IsCancel="True" ToolTip="The program keys nothing"/>
+            <Button Content="OK" MinWidth="84" Margin="8,0,0,0" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="Ok_Click"
+                    ToolTip="The probe is at the position that the picture shows: the calibration starts and the program switches RF on"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

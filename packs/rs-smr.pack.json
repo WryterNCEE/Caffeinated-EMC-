@@ -1,0 +1,19 @@
+{
+  "Schema": 1,
+  "Name": "R&S SMR microwave signal generator",
+  "Description": "SMR-family generator (SMR20/27/40). Standard SCPI FREQ/POW/OUTP expected but NOT yet proven on a live unit - the bench SMR was configured at GPIB0::28 in EMC32 but has not answered a Caffeinated EMC probe yet.",
+  "Match": ["SMR"],
+  "Class": "Generator",
+  "Model": "R&S SMR",
+  "Quirks": {
+    "settleMs": "80",
+    "drainErrorQueueOnConnect": "true"
+  },
+  "VerifyAtBench": [
+    "everything: this pack is documentation-derived; run the scan wizard deep probe (FREQ?) before trusting",
+    "AM:SOUR INT is documented in the SMR manual's SOURce:AM subsystem; Caffeinated EMC sends it every time AM is armed and reads OUTP? and AM:STAT? back before RF. The SMR has a pulse modulator as standard: set pulseModulator=true once PULM:STAT? answers, so a pulse left on by another program is switched off and read back",
+    "the pulse MODULATOR is standard on the SMR (external source at the PULSE input), but the INTERNAL pulse generator Caffeinated EMC uses is option SMR-B14 (1104.3982.02). Syntax per the SMR operating manual 6.31 SOURce:PULM (PULM:SOUR INT|EXT, PULM:POL, PULM:STAT) and 6.32 SOURce:PULSe (PULS:PER 100 ns-85 s, PULS:WIDT 20 ns-1.3 s, PULS:DOUB:STAT; TRIG:PULS:SOUR AUTO is the *RST trigger mode). Add the quirk pulseModulator=true only with B14 fitted (PULM:SOUR INT accepted, PULS:PER? answers)",
+    "FM is option SMR-B5 (manual 6.18 SOURce:FM: FM:DEV, FM:INT:FREQ 0.1 Hz to 10 MHz, FM:SOUR INT, FM:STAT). Add the quirk fmModulator=true only with B5 fitted (FM:STAT? answers)",
+    "front display may be dark (dead backlight suspected) - instrument may still respond on GPIB"
+  ]
+}

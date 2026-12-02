@@ -1,0 +1,20 @@
+{
+  "Schema": 1,
+  "Name": "Sunol Sciences SC99V positioner controller",
+  "Description": "Mast (tower) and turntable controller of the emissions chamber, one GPIB address per channel (TDK: tower GPIB0::22, turntable GPIB0::9). Read-only in Caffeinated EMC so far (Caffeinated.Drivers.Sunol.Sc99vPositioner): identity, position, polarisation, motion and soft limits, and where the controller has them continuous rotation, tolerance, over-shoot correction and the vertical limits - no init commands. The commands are the SC110V manual's (SC110V-Ed.03, the same family; no SC99V programming manual was found); see docs/emissions-scan.md.",
+  "Match": ["SC,99V", "SC99V", "SC,110V"],
+  "Class": "Positioner",
+  "Model": "Sunol Sciences SC99V",
+  "Quirks": {
+    "settleMs": "0",
+    "timeoutMs": "3000"
+  },
+  "VerifyAtBench": [
+    "*IDN? - seen 2026-10-20: the lab's controller answers SC,110V,A,06 (turntable, GPIB 9) and SC,110V,L,09 (tower, GPIB 22; GPIB 30 answers the same) - an SC110V, the manual the commands came from",
+    "*ESR? after every query (no SYST:ERR? on this controller): confirm it answers 0-255 and clears",
+    "CP, UL, LL (bare mnemonic = read; never send one with a number), P? on the tower, *OPC?, *STB? - none yet seen answered by the lab's unit",
+    "what a turntable does with P? (the driver never asks it)",
+    "the optional set-up reads TOL and OSC (both channels), VU and VL (tower), CR (turntable): does the SC99V have them? A command error or no reply is taken as 'not on this unit' and asked only once. CR must answer for the turntable to be moved at all; confirm CR 1 = continuous rotation off (limits on), as the SC110V manual's footnote on p.23 says",
+    "the transport: GPIB only (manual p.14); does the reply end with a line feed and EOI?"
+  ]
+}

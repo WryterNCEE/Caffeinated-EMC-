@@ -1,0 +1,27 @@
+{
+  "Schema": 1,
+  "Body": "Example Accreditation Body",
+  "Certificate": "0000.00",
+  "ValidUntil": "2099-12-31T00:00:00",
+  "Note": "AN EXAMPLE, NOT A SCOPE. Copy this file to CaffeinatedData\\scope.json and replace every value with what your laboratory's certificate and scope of accreditation say: the body, the certificate number, the expiry date, and one entry per method with its frequency range (Hz) and maximum level. A method listed under several names (national adoptions, product standards that call it up) gets them as Aliases. Every session report then states whether its test is on the scope; a test that is not is labelled so.",
+  "Methods": [
+    {
+      "Method": "IEC 61000-4-3",
+      "Aliases": [ "EN 61000-4-3", "EN IEC 61000-4-3", "KS C 9610-4-3", "AS/NZS 61000.4.3", "SANS 61000-4-3" ],
+      "MinHz": 80000000,
+      "MaxHz": 6000000000,
+      "MaxLevel": 10,
+      "Unit": "V/m",
+      "Note": "Radiated RF immunity"
+    },
+    {
+      "Method": "ISO 11452-1",
+      "Aliases": [],
+      "MinHz": 80000000,
+      "MaxHz": 6000000000,
+      "MaxLevel": 10,
+      "Unit": "V/m",
+      "Note": "An ISO 11452 part the scope does not name (ISO 11452-2, say) is NOT covered by this entry"
+    }
+  ]
+}

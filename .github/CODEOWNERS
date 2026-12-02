@@ -1,0 +1,15 @@
+# Roadmap O-6: who reviews what. Safety- and records-relevant code gets the maintainer's review
+# whatever else it touches. Replace the handle with the lab's GitHub organisation team once it exists.
+*                                   @WryterNCEE
+
+# RF safety: levelling, watchdog, limits, RF KILL, switching, the start sequence
+/src/Caffeinated.Engine/                    @WryterNCEE
+/src/Caffeinated.Drivers/                   @WryterNCEE
+
+# records: sessions, manifests, the audit log, anchors, the report
+/src/Caffeinated.Data/                      @WryterNCEE
+/src/Caffeinated.Core/Session*.cs           @WryterNCEE
+
+# the release and the checks that gate it
+/.github/                           @WryterNCEE
+/build/                             @WryterNCEE

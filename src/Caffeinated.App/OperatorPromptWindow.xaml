@@ -1,0 +1,27 @@
+<Window x:Class="Caffeinated.App.OperatorPromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App"
+        Title="Caffeinated EMC — Operator action required" MinWidth="520" MaxWidth="720" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="True"
+        Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextBrush}">
+    <!-- The prompt between positions and bands of a radiated sweep: it shows what to set as a picture and as text.
+         RF is off while the prompt is open. OK continues; Cancel stops the run. The prompt is shown owned
+         (Dialogs.ShowOwned): the other window continues to respond. -->
+    <StackPanel Margin="18,16,18,14">
+        <TextBlock x:Name="Heading" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <Border Margin="0,10,0,0" Padding="6" CornerRadius="4" BorderThickness="1"
+                Background="{DynamicResource ContentBrush}" BorderBrush="{DynamicResource LineBrush}">
+            <local:OperatorPromptControl x:Name="Picture" Height="150" MinWidth="480"/>
+        </Border>
+        <TextBox x:Name="Message" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0" MinHeight="0" Margin="0,10,0,0"
+                 TextWrapping="Wrap" MaxHeight="200" VerticalScrollBarVisibility="Auto" IsTabStop="False"/>
+        <TextBlock Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}"
+                   Text="RF is off. Click OK when the position, the antenna and the EUT agree with the picture. The program then sets RF on at the next point. Stop run (or Esc) asks you first. The record keeps the points that ran."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Stop run" MinWidth="84" IsCancel="True" ToolTip="Stop the run here. The program asks you first. RF is already off. The record contains the completed points."/>
+            <Button Content="OK" MinWidth="84" Margin="8,0,0,0" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="Ok_Click"
+                    ToolTip="The position agrees with the picture. The program sets RF on at the first point."/>
+        </StackPanel>
+    </StackPanel>
+</Window>

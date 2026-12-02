@@ -1,0 +1,504 @@
+# The lab's conducted-emissions suite on the MXE, 2026-10-30 10:56: one line (L1), 150 kHz-30 MHz, time domain scan, six finals by Measure at Marker.
+# The receiver's serial and the lab's addresses are taken out. Read in docs/conducted-emissions.md section 3; cited by MxeConducted.cs (rule 6).
+MXE at <address>
+    0.000  (timeout 5 s)
+    0.000  > *IDN?
+    0.000  < Agilent Technologies,N9038A,<serial>,A.26.10
+    0.000  (timeout 30 s)
+    0.000  > :SYST:ERR?
+    0.000  < +0,"No error"
+    0.000  > *CLS
+    0.000  > :INST:SEL?
+    0.078  < EMI
+    0.078  (timeout 60 s)
+    0.078  > :SYST:HELP:HEAD?
+    0.094  < (47835 characters)
+    0.094  (timeout 30 s)
+    0.094  (timeout 5 s)
+    0.094  > :STAT:OPER:COND?
+    0.094  < 0
+    0.094  (timeout 30 s)
+    0.094  > :STAT:QUES:CAL:COND?
+    0.094  < 0
+    0.094  > :CORR:CSET:ALL:STAT?
+    0.094  < 0
+    0.094  > :INIT:CONT OFF
+    0.094  > :SYST:ERR?
+    0.157  < +0,"No error"
+    0.157  > :ABOR
+    0.157  > :SYST:ERR?
+    0.219  < +0,"No error"
+    0.219  (timeout 60 s)
+    0.219  > *OPC?
+    0.219  < 1
+    0.219  (timeout 30 s)
+    0.219  > :CORR:CSET:ALL:STAT OFF
+    0.219  > *OPC?
+    0.282  < 1
+    0.282  > :CORR:CSET:ALL:STAT?
+    0.282  < 0
+    0.282  > :SYST:ERR?
+    0.282  < +0,"No error"
+    0.282  > :CONF:FSC:NDEF
+    0.282  > :SYST:ERR?
+    0.344  < +0,"No error"
+    0.344  (timeout 60 s)
+    0.344  > *OPC?
+    0.344  < 1
+    0.344  (timeout 30 s)
+    0.344  > :FSC:SEQ SCAN
+    0.344  > :SYST:ERR?
+    0.407  < +0,"No error"
+    0.407  > :FSC:SCAN1:STAT ON
+    0.407  > :SYST:ERR?
+    0.469  < +0,"No error"
+    0.469  > :FSC:SCAN2:STAT OFF
+    0.469  > :SYST:ERR?
+    0.532  < +0,"No error"
+    0.532  > :FSC:SCAN3:STAT OFF
+    0.532  > :SYST:ERR?
+    0.594  < +0,"No error"
+    0.594  > :FSC:SCAN4:STAT OFF
+    0.594  > :SYST:ERR?
+    0.657  < +0,"No error"
+    0.657  > :FSC:SCAN5:STAT OFF
+    0.657  > :SYST:ERR?
+    0.719  < +0,"No error"
+    0.719  > :FSC:SCAN6:STAT OFF
+    0.719  > :SYST:ERR?
+    0.782  < +0,"No error"
+    0.782  > :FSC:SCAN7:STAT OFF
+    0.782  > :SYST:ERR?
+    0.844  < +0,"No error"
+    0.844  > :FSC:SCAN8:STAT OFF
+    0.844  > :SYST:ERR?
+    0.907  < +0,"No error"
+    0.907  > :FSC:SCAN9:STAT OFF
+    0.907  > :SYST:ERR?
+    0.969  < +0,"No error"
+    0.969  > :FSC:SCAN10:STAT OFF
+    0.969  > :SYST:ERR?
+    1.032  < +0,"No error"
+    1.032  > :INIT:CONT OFF
+    1.032  > :SYST:ERR?
+    1.094  < +0,"No error"
+    1.094  > :INIT2:CONT OFF
+    1.094  > :SYST:ERR?
+    1.157  < +0,"No error"
+    1.157  (timeout 60 s)
+    1.157  > *OPC?
+    1.157  < 1
+    1.157  (timeout 30 s)
+    1.157  > :CORR:CSET:ALL:STAT OFF
+    1.157  > *OPC?
+    1.219  < 1
+    1.219  > :CORR:CSET:ALL:STAT?
+    1.219  < 0
+    1.219  > :INP:COUP DC
+    1.219  > :SYST:ERR?
+    1.282  < +0,"No error"
+    1.282  (timeout 60 s)
+    1.282  > *OPC?
+    1.282  < 1
+    1.282  (timeout 30 s)
+    1.282  > :INP:COUP?
+    1.282  < DC
+    1.282  > :FSCan:DETector:TRACe1 POS
+    1.282  > :SYST:ERR?
+    1.344  < +0,"No error"
+    1.344  (timeout 60 s)
+    1.344  > *OPC?
+    1.344  < 1
+    1.344  (timeout 30 s)
+    1.344  > :FSCan:DETector:TRACe2 AVER
+    1.344  > :SYST:ERR?
+    1.407  < +0,"No error"
+    1.407  (timeout 60 s)
+    1.407  > *OPC?
+    1.407  < 1
+    1.407  (timeout 30 s)
+    1.407  > :FSC:SCAN1:STAT ON
+    1.407  > :SYST:ERR?
+    1.469  < +0,"No error"
+    1.469  > :FSC:SCAN1:STAR 150000
+    1.469  > :SYST:ERR?
+    1.532  < +0,"No error"
+    1.532  > :FSC:SCAN1:STOP 30000000
+    1.532  > :SYST:ERR?
+    1.594  < +0,"No error"
+    1.594  > :FSC:SCAN1:BAND 9000
+    1.594  > :SYST:ERR?
+    1.657  < +0,"No error"
+    1.657  > :FSC:SCAN1:FEED:RF:PORT RFIN2
+    1.657  > :SYST:ERR?
+    1.719  < +0,"No error"
+    1.719  > :FSC:SCAN1:INP:ATT:AUTO OFF
+    1.719  > :SYST:ERR?
+    1.782  < +0,"No error"
+    1.782  > :FSC:SCAN1:INP:ATT 0
+    1.782  > :SYST:ERR?
+    1.844  < +0,"No error"
+    1.844  > :FSC:SCAN1:POW:GAIN OFF
+    1.844  > :SYST:ERR?
+    1.907  < +0,"No error"
+    1.907  > :FSC:SCAN1:TIME:AUTO OFF
+    1.907  > :SYST:ERR?
+    1.969  < +0,"No error"
+    1.969  > :FSC:SCAN1:TIME 0.1
+    1.969  > :SYST:ERR?
+    2.032  < +0,"No error"
+    2.032  > :FREQ:STAR 150000
+    2.032  > :SYST:ERR?
+    2.094  < +0,"No error"
+    2.094  > :FREQ:STOP 30000000
+    2.094  > :SYST:ERR?
+    2.157  < +0,"No error"
+    2.157  (timeout 60 s)
+    2.157  > *OPC?
+    2.157  < 1
+    2.157  (timeout 30 s)
+    2.157  > *OPT?
+    2.172  < "544,B24,B25,B85,CR3,DP2,EXM,LSN,NFE,P44,PFR,EDP,EMC,ESC,TDS,SSD,PC6,W10"
+    2.172  > :FSC:SCAN1:TYPE TDOM
+    2.172  > :SYST:ERR?
+    2.235  < +0,"No error"
+    2.235  (timeout 60 s)
+    2.235  > *OPC?
+    2.235  < 1
+    2.235  (timeout 30 s)
+    2.235  > :FSC:SCAN1:TYPE?
+    2.235  < TDOM
+    2.235  > :CORR:CSET:ALL:STAT OFF
+    2.235  > *OPC?
+    2.297  < 1
+    2.297  > :CORR:CSET:ALL:STAT?
+    2.297  < 0
+    2.297  > :INIT:CONT OFF
+    2.297  > *ESR?
+    2.360  < 0
+    2.360  > :INIT:FSC
+    2.360  > *OPC
+    2.360  > *ESR?
+    2.500  < 0
+    3.000  > *ESR?
+    3.000  < 0
+    3.500  > *ESR?
+    3.500  < 0
+    4.000  > *ESR?
+    4.000  < 0
+    4.500  > *ESR?
+    4.500  < 0
+    5.000  > *ESR?
+    5.000  < 0
+    5.500  > *ESR?
+    5.500  < 0
+    6.000  > *ESR?
+    6.000  < 0
+    6.500  > *ESR?
+    6.516  < 0
+    7.016  > *ESR?
+    7.016  < 0
+    7.516  > *ESR?
+    7.516  < 0
+    8.016  > *ESR?
+    8.016  < 0
+    8.516  > *ESR?
+    8.516  < 0
+    9.016  > *ESR?
+    9.016  < 0
+    9.516  > *ESR?
+    9.516  < 0
+   10.016  > *ESR?
+   10.016  < 0
+   10.516  > *ESR?
+   10.532  < 0
+   11.032  > *ESR?
+   11.032  < 0
+   11.532  > *ESR?
+   11.532  < 0
+   12.032  > *ESR?
+   12.032  < 0
+   12.532  > *ESR?
+   12.532  < 0
+   13.032  > *ESR?
+   13.032  < 0
+   13.532  > *ESR?
+   13.532  < 0
+   14.032  > *ESR?
+   14.032  < 0
+   14.532  > *ESR?
+   14.532  < 0
+   15.047  > *ESR?
+   15.047  < 0
+   15.547  > *ESR?
+   15.547  < 0
+   16.047  > *ESR?
+   16.047  < 1
+   16.047  > :SYST:ERR?
+   16.047  < +0,"No error"
+   16.047  (timeout 5 s)
+   16.047  > :STAT:QUES:POW:COND?
+   16.047  < 0
+   16.047  (timeout 30 s)
+   16.047  (timeout 5 s)
+   16.047  > :STAT:QUES:INT:COND?
+   16.047  < 4096
+   16.047  (timeout 30 s)
+   16.047  (timeout 5 s)
+   16.047  > :STAT:QUES:CAL:COND?
+   16.047  < 0
+   16.047  (timeout 30 s)
+   16.047  > :FORM:DATA ASC
+   16.047  > :SYST:ERR?
+   16.110  < +0,"No error"
+   16.110  > :UNIT:POW DBUV
+   16.110  > :SYST:ERR?
+   16.172  < +0,"No error"
+   16.172  (timeout 60 s)
+   16.172  > *OPC?
+   16.172  < 1
+   16.172  (timeout 30 s)
+   16.172  > :TRAC:DATA? TRACE1
+   16.266  < 2.776284763E+01,2.737741824E+01,2.724525424E+01,2.664700290E+01,2.646740695E+01,2.673437473E+01,2.627499362E+01,2.622010013E+01,2.652791568E+01,2.780517551E+01,3.079619571E+01,3.298801395E+01,3.504256... (212287 chars)
+   16.282  > :FORM:DATA ASC
+   16.282  > :SYST:ERR?
+   16.344  < +0,"No error"
+   16.344  > :UNIT:POW DBUV
+   16.344  > :SYST:ERR?
+   16.407  < +0,"No error"
+   16.407  (timeout 60 s)
+   16.407  > *OPC?
+   16.407  < 1
+   16.407  (timeout 30 s)
+   16.407  > :TRAC:DATA? TRACE2
+   16.500  < 1.377223941E+01,1.353285953E+01,1.340259525E+01,1.310191318E+01,1.289015933E+01,1.268137332E+01,1.247186252E+01,1.233898898E+01,1.241438266E+01,1.238664218E+01,1.388166019E+01,1.605481693E+01,1.762473... (216547 chars)
+   16.625  > :FSC:FIN:DET1 QPE
+   16.641  > :SYST:ERR?
+   16.688  < +0,"No error"
+   16.688  > :FSC:FIN:DET1:DWEL 5
+   16.688  > :SYST:ERR?
+   16.750  < +0,"No error"
+   16.750  > :FIN:DET1:DWEL 5
+   16.750  > :SYST:ERR?
+   16.813  < +0,"No error"
+   16.813  > :FSC:FIN:DET2 EAV
+   16.813  > :SYST:ERR?
+   16.875  < +0,"No error"
+   16.875  > :FSC:FIN:DET2:DWEL 5
+   16.875  > :SYST:ERR?
+   16.938  < +0,"No error"
+   16.938  > :FIN:DET2:DWEL 5
+   16.938  > :SYST:ERR?
+   17.000  < +0,"No error"
+   17.000  (timeout 60 s)
+   17.000  > *OPC?
+   17.000  < 1
+   17.000  (timeout 30 s)
+   17.000  > :CALC:FSC:MARK1:STAT ON
+   17.000  > :SYST:ERR?
+   17.063  < +0,"No error"
+   17.063  > :CALC:FSC:MARK1:TRAC 1
+   17.063  > :SYST:ERR?
+   17.125  < +0,"No error"
+   17.125  > :CALC:FSC:MARK1:X 235498
+   17.125  > :SYST:ERR?
+   17.188  < +0,"No error"
+   17.188  (timeout 60 s)
+   17.188  > *OPC?
+   17.188  < 1
+   17.188  (timeout 30 s)
+   17.188  (timeout 80 s)
+   17.188  > :CALC:FSC:MARK1:FUNC:MAM?
+   23.594  < 5.3300E+01,4.5700E+01,4.5700E+01,2.3550E+05
+   23.594  (timeout 30 s)
+   23.594  > :SYST:ERR?
+   23.594  < +0,"No error"
+   23.594  > :SYST:ERR?
+   23.594  < +0,"No error"
+   23.594  (timeout 5 s)
+   23.594  > :STAT:QUES:POW:COND?
+   23.594  < 0
+   23.594  (timeout 30 s)
+   23.594  (timeout 5 s)
+   23.594  > :STAT:QUES:INT:COND?
+   23.594  < 4096
+   23.594  (timeout 30 s)
+   23.594  (timeout 5 s)
+   23.594  > :STAT:QUES:CAL:COND?
+   23.610  < 0
+   23.610  (timeout 30 s)
+   23.610  > :CALC:FSC:MARK1:STAT ON
+   23.610  > :SYST:ERR?
+   23.657  < +0,"No error"
+   23.657  > :CALC:FSC:MARK1:TRAC 1
+   23.657  > :SYST:ERR?
+   23.719  < +0,"No error"
+   23.719  > :CALC:FSC:MARK1:X 1997204
+   23.719  > :SYST:ERR?
+   23.782  < +0,"No error"
+   23.782  (timeout 60 s)
+   23.782  > *OPC?
+   23.782  < 1
+   23.782  (timeout 30 s)
+   23.782  (timeout 80 s)
+   23.782  > :CALC:FSC:MARK1:FUNC:MAM?
+   30.141  < 4.2700E+01,3.0000E+01,3.0000E+01,1.9973E+06
+   30.141  (timeout 30 s)
+   30.141  > :SYST:ERR?
+   30.141  < +0,"No error"
+   30.141  > :SYST:ERR?
+   30.141  < +0,"No error"
+   30.141  (timeout 5 s)
+   30.141  > :STAT:QUES:POW:COND?
+   30.141  < 0
+   30.141  (timeout 30 s)
+   30.141  (timeout 5 s)
+   30.141  > :STAT:QUES:INT:COND?
+   30.141  < 4096
+   30.141  (timeout 30 s)
+   30.141  (timeout 5 s)
+   30.141  > :STAT:QUES:CAL:COND?
+   30.141  < 0
+   30.141  (timeout 30 s)
+   30.141  > :CALC:FSC:MARK1:STAT ON
+   30.141  > :SYST:ERR?
+   30.203  < +0,"No error"
+   30.203  > :CALC:FSC:MARK1:TRAC 1
+   30.203  > :SYST:ERR?
+   30.266  < +0,"No error"
+   30.266  > :CALC:FSC:MARK1:X 16707334
+   30.266  > :SYST:ERR?
+   30.328  < +0,"No error"
+   30.328  (timeout 60 s)
+   30.328  > *OPC?
+   30.328  < 1
+   30.328  (timeout 30 s)
+   30.328  (timeout 80 s)
+   30.328  > :CALC:FSC:MARK1:FUNC:MAM?
+   36.672  < 3.7000E+01,3.2800E+01,3.2800E+01,1.6708E+07
+   36.672  (timeout 30 s)
+   36.672  > :SYST:ERR?
+   36.672  < +0,"No error"
+   36.672  > :SYST:ERR?
+   36.688  < +0,"No error"
+   36.688  (timeout 5 s)
+   36.688  > :STAT:QUES:POW:COND?
+   36.688  < 0
+   36.688  (timeout 30 s)
+   36.688  (timeout 5 s)
+   36.688  > :STAT:QUES:INT:COND?
+   36.688  < 4096
+   36.688  (timeout 30 s)
+   36.688  (timeout 5 s)
+   36.688  > :STAT:QUES:CAL:COND?
+   36.688  < 0
+   36.688  (timeout 30 s)
+   36.688  > :CALC:FSC:MARK1:STAT ON
+   36.688  > :SYST:ERR?
+   36.750  < +0,"No error"
+   36.750  > :CALC:FSC:MARK1:TRAC 1
+   36.750  > :SYST:ERR?
+   36.813  < +0,"No error"
+   36.813  > :CALC:FSC:MARK1:X 17638811
+   36.813  > :SYST:ERR?
+   36.875  < +0,"No error"
+   36.875  (timeout 60 s)
+   36.875  > *OPC?
+   36.875  < 1
+   36.875  (timeout 30 s)
+   36.875  (timeout 80 s)
+   36.875  > :CALC:FSC:MARK1:FUNC:MAM?
+   43.188  < 4.0200E+01,3.4900E+01,3.4900E+01,1.7639E+07
+   43.188  (timeout 30 s)
+   43.188  > :SYST:ERR?
+   43.188  < +0,"No error"
+   43.188  > :SYST:ERR?
+   43.188  < +0,"No error"
+   43.188  (timeout 5 s)
+   43.188  > :STAT:QUES:POW:COND?
+   43.188  < 0
+   43.188  (timeout 30 s)
+   43.188  (timeout 5 s)
+   43.188  > :STAT:QUES:INT:COND?
+   43.188  < 4096
+   43.188  (timeout 30 s)
+   43.188  (timeout 5 s)
+   43.188  > :STAT:QUES:CAL:COND?
+   43.188  < 0
+   43.188  (timeout 30 s)
+   43.188  > :CALC:FSC:MARK1:STAT ON
+   43.188  > :SYST:ERR?
+   43.250  < +0,"No error"
+   43.250  > :CALC:FSC:MARK1:TRAC 1
+   43.250  > :SYST:ERR?
+   43.313  < +0,"No error"
+   43.313  > :CALC:FSC:MARK1:X 18570287
+   43.313  > :SYST:ERR?
+   43.375  < +0,"No error"
+   43.375  (timeout 60 s)
+   43.375  > *OPC?
+   43.375  < 1
+   43.375  (timeout 30 s)
+   43.375  (timeout 80 s)
+   43.375  > :CALC:FSC:MARK1:FUNC:MAM?
+   49.657  < 3.9900E+01,3.3100E+01,3.3100E+01,1.8572E+07
+   49.657  (timeout 30 s)
+   49.657  > :SYST:ERR?
+   49.672  < +0,"No error"
+   49.672  > :SYST:ERR?
+   49.672  < +0,"No error"
+   49.672  (timeout 5 s)
+   49.672  > :STAT:QUES:POW:COND?
+   49.672  < 0
+   49.672  (timeout 30 s)
+   49.672  (timeout 5 s)
+   49.672  > :STAT:QUES:INT:COND?
+   49.672  < 4096
+   49.672  (timeout 30 s)
+   49.672  (timeout 5 s)
+   49.672  > :STAT:QUES:CAL:COND?
+   49.672  < 0
+   49.672  (timeout 30 s)
+   49.672  > :CALC:FSC:MARK1:STAT ON
+   49.672  > :SYST:ERR?
+   49.719  < +0,"No error"
+   49.719  > :CALC:FSC:MARK1:TRAC 1
+   49.719  > :SYST:ERR?
+   49.782  < +0,"No error"
+   49.782  > :CALC:FSC:MARK1:X 19569262
+   49.797  > :SYST:ERR?
+   49.844  < +0,"No error"
+   49.844  (timeout 60 s)
+   49.844  > *OPC?
+   49.860  < 1
+   49.860  (timeout 30 s)
+   49.860  (timeout 80 s)
+   49.860  > :CALC:FSC:MARK1:FUNC:MAM?
+   56.141  < 3.7700E+01,3.1000E+01,3.1000E+01,1.9570E+07
+   56.141  (timeout 30 s)
+   56.141  > :SYST:ERR?
+   56.141  < +0,"No error"
+   56.141  > :SYST:ERR?
+   56.141  < +0,"No error"
+   56.141  (timeout 5 s)
+   56.141  > :STAT:QUES:POW:COND?
+   56.141  < 0
+   56.141  (timeout 30 s)
+   56.141  (timeout 5 s)
+   56.141  > :STAT:QUES:INT:COND?
+   56.141  < 4096
+   56.141  (timeout 30 s)
+   56.141  (timeout 5 s)
+   56.141  > :STAT:QUES:CAL:COND?
+   56.141  < 0
+   56.141  (timeout 30 s)
+   56.141  > :INIT:CONT OFF
+   56.141  > :SYST:ERR?
+   56.203  < +0,"No error"
+   56.203  > :INIT2:CONT OFF
+   56.203  > :SYST:ERR?
+   56.266  < +0,"No error"
+   56.266  (timeout 60 s)
+   56.266  > *OPC?
+   56.266  < 1
+   56.266  (timeout 30 s)

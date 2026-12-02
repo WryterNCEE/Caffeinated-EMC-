@@ -1,0 +1,57 @@
+<Window x:Class="Caffeinated.App.InstrumentFinderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App"
+        Title="Caffeinated EMC — Find instruments" Width="980" Height="520" MinWidth="720" MinHeight="360" ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextBrush}">
+    <DockPanel Margin="16,12">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <local:Hint DockPanel.Dock="Right" Text="The program asks each instrument that VISA can reach on this PC for its identity only (*IDN?, short timeouts). This includes GPIB instruments and the LAN instruments that are in NI MAX. The program sets nothing. The program matches the MXE and the Sunol channels to their roles. Examine each role. Give each mast and turntable the name that the lab uses (&quot;3 m&quot;, &quot;10 m&quot;): a template selects its mast by that name. Use these fills the Emissions window."/>
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}"
+                       Text="Identity queries only (*IDN?). The program sets nothing. First close TDK: only one program can control the GPIB bus."/>
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="Bus" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextDimBrush}"/>
+            <ComboBox ItemsSource="{Binding Buses}" SelectedItem="{Binding Bus}" Width="300" AutomationProperties.Name="Bus"/>
+            <Button Content="Scan" local:Glyph.Kind="Refresh" Margin="10,0,0,0" Width="90" Click="Scan_Click" x:Name="ScanButton"/>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="11.5"
+                       Foreground="{DynamicResource TextFaintBrush}" AutomationProperties.HelpText="Scan status"/>
+        </DockPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Cancel" Margin="0,0,8,0" IsCancel="True"/>
+                <Button Content="Use these" Style="{StaticResource PrimaryButton}" Width="110" Click="Use_Click"
+                        ToolTip="Fills in the address of the receiver. Adds each selected mast and turntable to the channels of the station by its name (the program renames an address that is already there). The program sends nothing to them."/>
+            </StackPanel>
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource CritBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                  HeadersVisibility="Column" AutomationProperties.Name="Instruments found">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Address" Binding="{Binding Address}" IsReadOnly="True" Width="210"/>
+                <DataGridTextColumn Header="Identity" Binding="{Binding Identity}" IsReadOnly="True" Width="250"/>
+                <DataGridTextColumn Header="What it is" Binding="{Binding What}" IsReadOnly="True" Width="*"/>
+                <DataGridTemplateColumn Header="Use as" Width="150">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ComboBox ItemsSource="{Binding DataContext.Roles, RelativeSource={RelativeSource AncestorType=Window}}"
+                                      DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding Role, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Use as"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Name" Width="150">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsPositioner}" AutomationProperties.Name="Channel name"
+                                     ToolTip="The name that the lab uses for this mast or turntable (3 m, 10 m). A template selects it by this name."/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

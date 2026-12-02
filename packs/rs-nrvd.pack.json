@@ -1,0 +1,25 @@
+{
+  "Schema": 1,
+  "Name": "R&S NRVD dual-channel power meter",
+  "Description": "Init sequence from EMC32's factory RsNrvd driver config; channel dialects proven on a live bench 2026-07-06 (ch1) / decoded from lab config (ch2 = URV5-Z4 voltage insertion unit). The NRVD leaves a STALE readable value after rejecting a query - Caffeinated EMC's guard layer handles that automatically.",
+  "Match": ["NRVD"],
+  "Class": "PowerMeter",
+  "Model": "R&S NRVD",
+  "Quirks": {
+    "settleMs": "50",
+    "meterCh1Read": "MEAS1?",
+    "meterCh1Unit": "W",
+    "meterCh2Read": "SENS2:DATA?",
+    "meterCh2Unit": "V",
+    "init1": "@1000@*CLS;*RST",
+    "init2": "AMPL:ATT 0",
+    "init3": "CORR:FREF:STAT OFF",
+    "init4": "AMPL:RANG:AUTO ON"
+  },
+  "VerifyAtBench": [
+    "ch2 read dialect: SENS2:DATA? vs FETC2? (chaincheck v3 never ran); MEAS2? is known-rejected (-114)",
+    "ch2 unit: URV5-Z4 insertion unit should read volts - confirm magnitude against a known level",
+    "consider AMPL:UNIT DBM at init (EMC32 does this) - then both channel units become dBm",
+    "zero before cal sessions: CORR:ZERO:INIT (takes ~seconds; RF must be off)"
+  ]
+}

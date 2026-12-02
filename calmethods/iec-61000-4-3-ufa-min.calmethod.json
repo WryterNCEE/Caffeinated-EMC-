@@ -1,0 +1,64 @@
+{
+  "Schema": 1,
+  "Id": "iec-61000-4-3-ufa-min",
+  "Name": "IEC 61000-4-3 · minimum UFA 0,5 m × 0,5 m (corners + centre, all five within tolerance)",
+  "Standard": "IEC 61000-4-3:2020, 6.3.1 Table 3 (full illumination, EUT and cabling fit in 0,5 m × 0,5 m)",
+  "Description": "The smallest UFA the standard allows: the four corners of a 0,5 m square and its centre. All five points must lie within 0..+6 dB (the 75 % rule is for larger areas). Otherwise as the 16-point method.",
+  "Positions": [
+    {
+      "Index": 1,
+      "Label": "P01",
+      "XCm": 0,
+      "YCm": 50,
+      "Note": "top-left corner"
+    },
+    {
+      "Index": 2,
+      "Label": "P02",
+      "XCm": 50,
+      "YCm": 50,
+      "Note": "top-right corner"
+    },
+    {
+      "Index": 3,
+      "Label": "P03",
+      "XCm": 0,
+      "YCm": 0,
+      "Note": "bottom-left corner"
+    },
+    {
+      "Index": 4,
+      "Label": "P04",
+      "XCm": 50,
+      "YCm": 0,
+      "Note": "bottom-right corner"
+    },
+    {
+      "Index": 5,
+      "Label": "P05",
+      "XCm": 25,
+      "YCm": 25,
+      "Note": "centre"
+    }
+  ],
+  "LevelSetting": "ConstantField",
+  "Uniformity": {
+    "WindowDb": 6,
+    "MinimumFraction": 1.0,
+    "RelaxedWindowDb": 10,
+    "RelaxedMaxFraction": 0.03,
+    "RelaxedBelowHz": 1000000000.0,
+    "Reference": "WeakestKept"
+  },
+  "LevelFactor": 1.8,
+  "Linearity": {
+    "Enabled": true,
+    "StepDb": 5.1,
+    "MinDropDb": 3.1,
+    "MaxDropDb": 7.1
+  },
+  "MaxStepPercent": 1.0,
+  "ValidityDays": 365,
+  "ProbePlacement": "Corners and centre of the 0,5 m square the EUT face will occupy; probe oriented as calibrated.",
+  "AntennaPlacement": "3 m preferred, 1 m minimum, same distance for the test."
+}

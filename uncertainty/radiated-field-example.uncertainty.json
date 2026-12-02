@@ -1,0 +1,24 @@
+{
+  "Schema": 1,
+  "Id": "radiated-field-example",
+  "Name": "Radiated field level - EXAMPLE budget (replace every figure with your own)",
+  "Quantity": "Test level at the reference point (field strength), dB",
+  "Standard": "IEC 61000-4-3:2020 Annex J (informative), IEC TR 61000-1-6",
+  "Description": "An Annex J budget in its two stages: the level setting process (Table J.1: field probe, power meter, amplifier, levelling window) gives U_CAL; the test process (Table J.2) takes CAL as a line and adds the antenna and absorber placement, the power meter, the amplifier, the forward power held during the test and the generator. The figures are placeholders of the size labs typically report - copy this file to CaffeinatedData\\Uncertainty, keep the id or give it your own, and put in the numbers from your probe, sensor and coupler certificates, the datasheets and your repeatability measurements. The power meter's test line counts when the test levels on forward power; the drift line counts instead when the calibrated level is replayed (Table J.2 note a). The 'forward power held during the test' line is filled in at run time from the template's forward-power tolerance.",
+  "CoverageFactor": 2.0,
+  "Contributions": [
+    { "Name": "Field probe calibration", "Source": "probe calibration certificate, expanded uncertainty (k = 2)", "ValueDb": 1.0, "Distribution": "NormalK2", "Sensitivity": 1.0, "Auto": "", "Stage": "LevelSetting", "AppliesWhen": "Always" },
+    { "Name": "Field probe isotropy", "Source": "probe datasheet, deviation from isotropic response", "ValueDb": 0.5, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "LevelSetting", "AppliesWhen": "Always" },
+    { "Name": "Field probe linearity", "Source": "probe datasheet, over the level range used", "ValueDb": 0.5, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "LevelSetting", "AppliesWhen": "Always" },
+    { "Name": "Field probe frequency response", "Source": "between the certificate's calibration frequencies", "ValueDb": 0.3, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "LevelSetting", "AppliesWhen": "Always" },
+    { "Name": "Power meter, level setting", "Source": "repeatability and linearity (the same meter at level setting and test)", "ValueDb": 0.2, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "LevelSetting", "AppliesWhen": "Always" },
+    { "Name": "Amplifier gain variation, level setting", "Source": "rapid gain variation once warmed up", "ValueDb": 0.2, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "LevelSetting", "AppliesWhen": "Always" },
+    { "Name": "Levelling window, level setting", "Source": "the calibration loop's tolerance around the target field (Caffeinated EMC: ±0.2 dB)", "ValueDb": 0.2, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "LevelSetting", "AppliesWhen": "Always" },
+    { "Name": "Antenna location and absorber placement", "Source": "standard deviation of repeated set-ups (type A, k = 1)", "ValueDb": 0.4, "Distribution": "NormalK1", "Sensitivity": 1.0, "Auto": "", "Stage": "Test", "AppliesWhen": "Always" },
+    { "Name": "Power meter, test", "Source": "repeatability and linearity (the same meter at level setting and test)", "ValueDb": 0.2, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "Test", "AppliesWhen": "LevelledOnForwardPower" },
+    { "Name": "Amplifier gain variation, test", "Source": "rapid gain variation during the dwell", "ValueDb": 0.2, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "Test", "AppliesWhen": "Always" },
+    { "Name": "Forward power held during the test", "Source": "the template's forward-power tolerance, the half-width the run is held to (filled in at run time)", "ValueDb": 1.0, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "forward-tolerance", "Stage": "Test", "AppliesWhen": "Always" },
+    { "Name": "Signal generator drift during the dwell", "Source": "generator datasheet, level stability", "ValueDb": 0.1, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "Test", "AppliesWhen": "Always" },
+    { "Name": "Generator and amplifier drift since the calibration", "Source": "the level is replayed, not levelled: gain drift between calibration and test", "ValueDb": 0.5, "Distribution": "Rectangular", "Sensitivity": 1.0, "Auto": "", "Stage": "Test", "AppliesWhen": "LevelReplayed" }
+  ]
+}

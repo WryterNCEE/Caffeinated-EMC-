@@ -1,0 +1,35 @@
+{
+  "Schema": 1,
+  "Id": "5b8f1c2e9a4d4f0b8e3a7c6d2f1e0a91",
+  "Name": "FCC 15 Class B 3 m, 30 MHz - 1 GHz (with preamp)",
+  "Description": "Example: the 3 m chamber's 30 MHz-1 GHz setup as TDK ran it on 2026-10-15 (ComPower ACL-6000 antenna, 3 m Storm cable + 4 m mast cable, HP 87405A preamp). The factor and limit names are the ones caffeinated-import --tdk gives the lab's TDK files; check each is the current calibration before a real run.",
+  "Standard": "FCC Part 15 Subpart B, Class B (15.109), 3 m",
+  "MeasurementDistance": "3 m",
+  "Polarizations": [ "H", "V" ],
+  "AllowLowAttenuation": false,
+  "Bands": [
+    {
+      "Name": "30 MHz - 1 GHz",
+      "StartHz": 30000000,
+      "StopHz": 1000000000,
+      "RbwHz": 120000,
+      "StepHz": 60000,
+      "DwellS": 0.001,
+      "AttenuationDb": 10,
+      "ScanDetector": "Peak",
+      "AntennaFactor": "ComPower ACL-6000, SN10000002 [C63.4] 08-27-2026",
+      "Factors": [
+        "3m Storm Cable (RE002) + 4m Mast cable (100200-004), X1 Under Floor, 2026-06-23",
+        "HP Agilient Preamp 87405A (SN 0000A00001), 2026-06-23"
+      ],
+      "ScanLimitName": "FCC 15 Radiated 30 MHz-100 GHz 3m (Class B) AVG",
+      "Finals": [
+        { "Detector": "QuasiPeak", "LimitName": "FCC 15 Radiated 30 MHz-100 GHz 3m (Class B) AVG", "DwellS": 1 }
+      ],
+      "MaxPeaks": 10,
+      "PeakSpacingHz": 0,
+      "PeakExcursionDb": 6,
+      "PeakThresholdDb": 20
+    }
+  ]
+}

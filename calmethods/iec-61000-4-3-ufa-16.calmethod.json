@@ -1,0 +1,141 @@
+{
+  "Schema": 1,
+  "Id": "iec-61000-4-3-ufa-16",
+  "Name": "IEC 61000-4-3 · uniform field area 1,5 m × 1,5 m (16 points)",
+  "Standard": "IEC 61000-4-3:2020, 6.3 (level setting) and 6.3.1 (uniformity)",
+  "Description": "The standard's preferred UFA: a vertical 1,5 m × 1,5 m plane sampled on a 0,5 m grid, calibrated CW with no EUT present, both polarisations. Forward power is the reference parameter and is replayed during the test with the modulation applied. Level setting at 1,8 × the test level for 80 % AM; other modulations need a saturation check on their peak power.",
+  "Positions": [
+    {
+      "Index": 1,
+      "Label": "P01",
+      "XCm": 0,
+      "YCm": 0,
+      "Note": "row 1 of 4 from the bottom, column 1 of 4 from the left"
+    },
+    {
+      "Index": 2,
+      "Label": "P02",
+      "XCm": 50,
+      "YCm": 0,
+      "Note": "row 1 of 4 from the bottom, column 2 of 4 from the left"
+    },
+    {
+      "Index": 3,
+      "Label": "P03",
+      "XCm": 100,
+      "YCm": 0,
+      "Note": "row 1 of 4 from the bottom, column 3 of 4 from the left"
+    },
+    {
+      "Index": 4,
+      "Label": "P04",
+      "XCm": 150,
+      "YCm": 0,
+      "Note": "row 1 of 4 from the bottom, column 4 of 4 from the left"
+    },
+    {
+      "Index": 5,
+      "Label": "P05",
+      "XCm": 0,
+      "YCm": 50,
+      "Note": "row 2 of 4 from the bottom, column 1 of 4 from the left"
+    },
+    {
+      "Index": 6,
+      "Label": "P06",
+      "XCm": 50,
+      "YCm": 50,
+      "Note": "row 2 of 4 from the bottom, column 2 of 4 from the left"
+    },
+    {
+      "Index": 7,
+      "Label": "P07",
+      "XCm": 100,
+      "YCm": 50,
+      "Note": "row 2 of 4 from the bottom, column 3 of 4 from the left"
+    },
+    {
+      "Index": 8,
+      "Label": "P08",
+      "XCm": 150,
+      "YCm": 50,
+      "Note": "row 2 of 4 from the bottom, column 4 of 4 from the left"
+    },
+    {
+      "Index": 9,
+      "Label": "P09",
+      "XCm": 0,
+      "YCm": 100,
+      "Note": "row 3 of 4 from the bottom, column 1 of 4 from the left"
+    },
+    {
+      "Index": 10,
+      "Label": "P10",
+      "XCm": 50,
+      "YCm": 100,
+      "Note": "row 3 of 4 from the bottom, column 2 of 4 from the left"
+    },
+    {
+      "Index": 11,
+      "Label": "P11",
+      "XCm": 100,
+      "YCm": 100,
+      "Note": "row 3 of 4 from the bottom, column 3 of 4 from the left"
+    },
+    {
+      "Index": 12,
+      "Label": "P12",
+      "XCm": 150,
+      "YCm": 100,
+      "Note": "row 3 of 4 from the bottom, column 4 of 4 from the left"
+    },
+    {
+      "Index": 13,
+      "Label": "P13",
+      "XCm": 0,
+      "YCm": 150,
+      "Note": "row 4 of 4 from the bottom, column 1 of 4 from the left"
+    },
+    {
+      "Index": 14,
+      "Label": "P14",
+      "XCm": 50,
+      "YCm": 150,
+      "Note": "row 4 of 4 from the bottom, column 2 of 4 from the left"
+    },
+    {
+      "Index": 15,
+      "Label": "P15",
+      "XCm": 100,
+      "YCm": 150,
+      "Note": "row 4 of 4 from the bottom, column 3 of 4 from the left"
+    },
+    {
+      "Index": 16,
+      "Label": "P16",
+      "XCm": 150,
+      "YCm": 150,
+      "Note": "row 4 of 4 from the bottom, column 4 of 4 from the left"
+    }
+  ],
+  "LevelSetting": "ConstantField",
+  "Uniformity": {
+    "WindowDb": 6,
+    "MinimumFraction": 0.75,
+    "RelaxedWindowDb": 10,
+    "RelaxedMaxFraction": 0.03,
+    "RelaxedBelowHz": 1000000000.0,
+    "Reference": "WeakestKept"
+  },
+  "LevelFactor": 1.8,
+  "Linearity": {
+    "Enabled": true,
+    "StepDb": 5.1,
+    "MinDropDb": 3.1,
+    "MaxDropDb": 7.1
+  },
+  "MaxStepPercent": 1.0,
+  "ValidityDays": 365,
+  "ProbePlacement": "On the vertical plane the EUT face will occupy; the lower edge at any height that meets 6.3.1; the probe oriented as it was when it was calibrated.",
+  "AntennaPlacement": "3 m from the UFA preferred, 1 m minimum, measured from the centre of a biconical, the front tip of a log-periodic / combination antenna or the front edge of a horn; the same distance is used for the test and recorded."
+}

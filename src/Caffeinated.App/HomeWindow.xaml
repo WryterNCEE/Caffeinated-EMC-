@@ -1,0 +1,178 @@
+<Window x:Class="Caffeinated.App.HomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App"
+        Title="Caffeinated EMC" Icon="caffeinated-icon.png" Width="1180" Height="470" MinWidth="960" MinHeight="430"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextBrush}">
+    <!-- The front door (it is to its tools what the project manager of KiCad is to the KiCad tools). This one window
+         opens the tool windows: radiated immunity, radiated emissions, conducted emissions. It also contains the items that are common
+         to them: settings, the user guide, the data folder, the records. If the operator closes it while a tool window
+         is open, the program hides it. (⌂ in the station bar of a tool window shows it again.) If no tool window is
+         open, a close of this window closes Caffeinated EMC. Caffeinated EMC also closes when the last tool window
+         closes. Each tile is its title and one short line (UX audit 2026-10-27 §1). The tooltip of the tile and the
+         User guide tell what the tool does. A paragraph on the door does not. -->
+    <Window.Resources>
+        <Style x:Key="Tile" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="Margin" Value="0,0,12,12"/>
+            <Setter Property="MinHeight" Value="92"/>
+            <Setter Property="Background" Value="{DynamicResource ContentBrush}"/>
+        </Style>
+        <!-- the "about this PC" tiles: smaller, one row -->
+        <Style x:Key="SmallTile" TargetType="Button" BasedOn="{StaticResource Tile}">
+            <Setter Property="MinHeight" Value="56"/>
+            <Setter Property="Padding" Value="14,10"/>
+        </Style>
+        <Style x:Key="TileTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SmallTileTitle" TargetType="TextBlock" BasedOn="{StaticResource TileTitle}">
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <Style x:Key="TileText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="30,4,0,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <Style x:Key="Foot" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="24,18,12,14">
+        <!-- the header: the program, the station and operator of this PC; the version and build state -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,12,16">
+            <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                <TextBlock x:Name="VersionText" FontFamily="Consolas" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextDimBrush}"/>
+                <TextBlock x:Name="BuildText" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Right" Foreground="{DynamicResource TextFaintBrush}"
+                           ToolTip="The build state that the program writes into every record. It is a release tag, or a development build with its commit and the state of the tree (clean or not clean)."/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Caffeinated EMC" FontSize="30" FontWeight="Bold"/>
+                <TextBlock x:Name="StationText" FontSize="13" Foreground="{DynamicResource TextDimBrush}" TextTrimming="CharacterEllipsis"
+                           ToolTip="The station of this PC and the operator who is signed in. The program writes the two names on every record. Set them in Settings or in the station bar of a tool window.">
+                    <Run x:Name="StationRun" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/><Run Text="  ·  "/><Run x:Name="OperatorRun"/>
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- the footer: the location of the data, the records that there are, the runs that are live -->
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Pane}" Padding="12,8" Margin="0,4,12,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Foot}" x:Name="DataText" ToolTip="The data folder. It contains the device profiles, setups, templates, calibration tables and every record. The program uses the first of these folders that it can use: CAFFEINATED_DATA, CaffeinatedData in the folder of caffeinated.exe, %LOCALAPPDATA%\CaffeinatedEMC\CaffeinatedData."/>
+                    <TextBlock Style="{StaticResource Foot}" x:Name="LiveText" Foreground="{DynamicResource WarnBrush}" FontWeight="SemiBold"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Style="{StaticResource Foot}" x:Name="RecordsText"/>
+                    <TextBlock Style="{StaticResource Foot}" x:Name="LastRecordText"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- the tools in one row, the records below them, then the three small tiles of this PC -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Button Style="{StaticResource Tile}" Click="Radiated_Click" AutomationProperties.Name="Radiated immunity"
+                    ToolTip="The radiated window has these tabs: Device List, Hardware Setups, Test Templates, Calibrate, Rehearse, Test Run, Review. It does the uniform-field calibration and the test run with EUT monitoring, and it keeps the records. It operates on the R&amp;S rack or on the simulated bench.">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal"><local:Icon Kind="Radiated" Size="20" Margin="0,0,10,0" Foreground="{DynamicResource AccentBrush}"/><TextBlock Style="{StaticResource TileTitle}" Text="Radiated immunity"/></StackPanel>
+                    <TextBlock Style="{StaticResource TileText}" Text="IEC 61000-4-3 · ISO 11452-2"/>
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Style="{StaticResource Tile}" Click="Emissions_Click" AutomationProperties.Name="Radiated emissions"
+                    ToolTip="The Emissions window does scans on the Keysight MXE (or its simulation) with the TDK factors and limit lines of the lab. It does peak, quasi-peak and average finals. It makes a report and keeps the records. Preliminary: not validated, not accredited.">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal"><local:Icon Kind="Emissions" Size="20" Margin="0,0,10,0" Foreground="{DynamicResource AccentBrush}"/><TextBlock Style="{StaticResource TileTitle}" Text="Radiated emissions"/></StackPanel>
+                    <DockPanel>
+                        <!-- the validation state, shown the same as in the Emissions window: a pill, not a word in capitals -->
+                        <Border DockPanel.Dock="Right" Padding="6,1" CornerRadius="3" BorderThickness="1" VerticalAlignment="Center" Margin="8,4,0,0"
+                                Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}"
+                                ToolTip="Not validated and not on the accreditation scope: TDK Emissions Lab stays the tool for test reports">
+                            <TextBlock Text="PRELIMINARY" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}"/>
+                        </Border>
+                        <TextBlock Style="{StaticResource TileText}" Text="Scans and finals on the MXE"/>
+                    </DockPanel>
+                </StackPanel>
+            </Button>
+
+            <Button Grid.Column="2" Style="{StaticResource Tile}" Click="Conducted_Click" AutomationProperties.Name="Conducted emissions"
+                    ToolTip="The Conducted emissions window measures the mains port of the EUT through a LISN on the Keysight MXE (or its simulation), 150 kHz–30 MHz. It uses the TDK factors and limit lines of the lab. It does quasi-peak and average finals at markers. It makes a report and keeps the records. Preliminary: not validated, not accredited.">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal"><local:Icon Kind="Conducted" Size="20" Margin="0,0,10,0" Foreground="{DynamicResource AccentBrush}"/><TextBlock Style="{StaticResource TileTitle}" Text="Conducted emissions"/></StackPanel>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Padding="6,1" CornerRadius="3" BorderThickness="1" VerticalAlignment="Center" Margin="8,4,0,0"
+                                Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}"
+                                ToolTip="Not validated and not on the accreditation scope: the lab's conducted-emissions suite stays the tool for test reports">
+                            <TextBlock Text="PRELIMINARY" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}"/>
+                        </Border>
+                        <TextBlock Style="{StaticResource TileText}" Text="Mains port through a LISN"/>
+                    </DockPanel>
+                </StackPanel>
+            </Button>
+
+            <Button Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Tile}" MinHeight="68" Click="Records_Click" AutomationProperties.Name="Records and review"
+                    ToolTip="This tile opens the radiated window on its Review tab. The tab shows every radiated and emissions record. Each record has its report, its evidence clips, its verification against the manifest and the audit log, and its notes and amendments after the run.">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal"><local:Icon Kind="Records" Size="20" Margin="0,0,10,0" Foreground="{DynamicResource AccentBrush}"/><TextBlock Style="{StaticResource TileTitle}" Text="Records &amp; review"/></StackPanel>
+                    <TextBlock Style="{StaticResource TileText}" Text="Reports, verification, notes"/>
+                </StackPanel>
+            </Button>
+
+            <Grid Grid.Row="2" Grid.ColumnSpan="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Style="{StaticResource SmallTile}" Click="Settings_Click" AutomationProperties.Name="Settings"
+                    ToolTip="The settings of this PC: the theme, the calibration grid, the list of operators, the station name, the report templates, and the anchor folder for the hash of every record.">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal"><local:Icon Kind="Settings" Size="16" Margin="0,0,10,0" Foreground="{DynamicResource AccentBrush}"/><TextBlock Style="{StaticResource SmallTileTitle}" Text="Settings"/></StackPanel>
+                    <TextBlock Style="{StaticResource TileText}" Margin="26,2,0,0" Text="This PC"/>
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Style="{StaticResource SmallTile}" Click="Guide_Click" AutomationProperties.Name="User guide"
+                    ToolTip="The User guide tells you how Caffeinated EMC operates and why: safety first, the calibration methods, EUT monitoring, the records that an assessor sees. Press F1 in a window to open the User guide at the topic of that window.">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal"><local:Icon Kind="Book" Size="16" Margin="0,0,10,0" Foreground="{DynamicResource AccentBrush}"/><TextBlock Style="{StaticResource SmallTileTitle}" Text="User guide"/></StackPanel>
+                    <TextBlock Style="{StaticResource TileText}" Margin="26,2,0,0" Text="F1 anywhere"/>
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Style="{StaticResource SmallTile}" Click="Data_Click" AutomationProperties.Name="Data folder" x:Name="DataTile"
+                    ToolTip="This tile opens the data folder in Explorer.">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal"><local:Icon Kind="Folder" Size="16" Margin="0,0,10,0" Foreground="{DynamicResource AccentBrush}"/><TextBlock Style="{StaticResource SmallTileTitle}" Text="Data folder"/></StackPanel>
+                    <TextBlock Style="{StaticResource TileText}" Margin="26,2,0,0" x:Name="DataTileText" Text="…"/>
+                </StackPanel>
+            </Button>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

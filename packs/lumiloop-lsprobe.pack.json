@@ -1,0 +1,27 @@
+{
+  "Schema": 1,
+  "Name": "LUMILOOP LSProbe 1.2 (E-field, SCPI over TCP)",
+  "Description": "Laser-powered 3-axis E-field probe reached through the LUMILOOP TCP Server (SCPI over TCP/IP; the probe's USB link alone is not usable - the server applies the calibration). Set the device's transport to tcp://<host>:10000. Commands are the documented ones (LSProbe User's Manual ch. 11-12) and were proven against a live server and probe on 2026-09-21: newline-terminated ASCII, one CRLF-terminated reply per query. The laser is never switched by a run, a survey or a calibration: only by the operator, from Device List (Probe server: Check / Start server / Laser on / Laser off, with a confirmation), and a run refuses to start until :MEAS:RDY? answers 1.",
+  "Match": ["LUMILOOP", "LSProbe"],
+  "Class": "FieldProbe",
+  "Model": "LUMILOOP LSProbe 1.2",
+  "Quirks": {
+    "settleMs": "0",
+    "timeoutMs": "3000",
+    "drainErrorQueueOnConnect": "true",
+    "fieldReadCommand": ":MEAS:MAG?",
+    "fieldFrequencyCommand": ":SYST:FREQ {hz}",
+    "fieldReadyQuery": ":MEAS:RDY?",
+    "serverExe": "C:\\Program Files (x86)\\LUMILOOP\\bin\\LUMILOOP_TCP_Server.exe",
+    "serverProcess": "LUMILOOP_TCP_Server"
+  },
+  "VerifyAtBench": [
+    "TRANSPORT: tcp://127.0.0.1:10000 when the LUMILOOP TCP Server runs on the Caffeinated EMC PC (it also listens on 10001 and on all interfaces, so another PC can host it).",
+    "CALIBRATION DATA must be installed for the probe's own serial or every reading is NAN: copy the folder named <version>sn<serial> (e.g. 1v2sn935) into %LUMILOOP_PATH%\\cal\\lsprobe and restart the server. The server's error queue names the missing set exactly: -200 No calibration data for FP<serial>. The generic website installer ships demo data only. Older deliveries name the folder and files sn<serial>...; prefixing every name with the version (1v2) is all the current server needs - the contents are byte-identical.",
+    "NAN means NO READING (laser off, starting up, no calibration data, or frequency outside the calibrated range) - never zero. A probe that is off answers ONE bare NAN even to :MEAS:ALL?.",
+    ":SYST:FREQ must be sent at every test frequency: readings are frequency-compensated. Calibrated range is per operating mode (:SYST:MOD, :SYST:FREQ:MIN? / :MAX?). Mode 0 on the bench probe: 30 MHz - 8.2 GHz.",
+    "probe serial is :MEAS:SER? (:SYST:SER? stays NAN); laser state :SYST:LAS:EN? / :SYST:LAS:RDY? / :SYST:LAS:TO? (1 = the safety turn-off fired).",
+    "noise floor in a normal room, mode 0: about 0.1 - 0.35 V/m.",
+    "a uniform-field calibration guarantees 0..+6 dB over 75 % of its grid: ONE probe position reading a few dB above the commanded level is expected."
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "Schema": 1,
+  "Id": "iso-11451-2-four-probe-high-roof",
+  "Name": "ISO 11451-2 · four probes on the reference line, roof above 3 m (average of four)",
+  "Standard": "ISO 11451-2, field calibration (4-probe average)",
+  "Description": "As the low-roof method, with the probes at 1,2 / 1,5 / 1,8 / 2,1 m.",
+  "Positions": [
+    {
+      "Index": 1,
+      "Label": "P01",
+      "XCm": 0,
+      "YCm": 120,
+      "Note": "1,2 m above the floor"
+    },
+    {
+      "Index": 2,
+      "Label": "P02",
+      "XCm": 0,
+      "YCm": 150,
+      "Note": "1,5 m above the floor"
+    },
+    {
+      "Index": 3,
+      "Label": "P03",
+      "XCm": 0,
+      "YCm": 180,
+      "Note": "1,8 m above the floor"
+    },
+    {
+      "Index": 4,
+      "Label": "P04",
+      "XCm": 0,
+      "YCm": 210,
+      "Note": "2,1 m above the floor"
+    }
+  ],
+  "LevelSetting": "ConstantField",
+  "Uniformity": {
+    "WindowDb": 0,
+    "MinimumFraction": 0,
+    "RelaxedWindowDb": null,
+    "RelaxedMaxFraction": 0,
+    "RelaxedBelowHz": null,
+    "Reference": "MeanField"
+  },
+  "LevelFactor": 1.0,
+  "Linearity": {
+    "Enabled": false,
+    "StepDb": 5.1,
+    "MinDropDb": 3.1,
+    "MaxDropDb": 7.1
+  },
+  "MaxStepPercent": 1.0,
+  "ValidityDays": 365,
+  "ProbePlacement": "Four probes on the vertical reference line at 1,2 / 1,5 / 1,8 / 2,1 m.",
+  "AntennaPlacement": "Per the vehicle test plan."
+}

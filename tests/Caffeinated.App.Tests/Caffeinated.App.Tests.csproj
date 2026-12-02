@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The application layer's tests (roadmap T-3): what the app does with the data and the engine,
+       without a window. It references the WPF app, so it targets Windows too. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CS9057</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+    <!-- xunit 2.x pulls NETStandard.Library 1.6.1, and with it System.Net.Http 4.3.0 and
+         System.Text.RegularExpressions 4.3.0, both with published advisories (GHSA-7jgj-8wvc-jh57,
+         GHSA-cmhx-cq75-c4mj). Test projects only, never shipped, and .NET 8 uses its own copies at run
+         time — pinned to the patched versions all the same, so an audit of the solution comes back clean. -->
+    <PackageReference Include="System.Net.Http" Version="4.3.4" />
+    <PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Caffeinated.App\Caffeinated.App.csproj" />
+  </ItemGroup>
+
+  <!-- the theme token dictionaries, read as XML: both themes must define the same keys -->
+  <ItemGroup>
+    <None Include="..\..\src\Caffeinated.App\Themes\Tokens.*.xaml" Link="themes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

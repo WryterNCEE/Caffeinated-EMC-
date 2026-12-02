@@ -1,0 +1,55 @@
+<Project>
+  <!--
+    Single source of version truth for EVERY assembly in the solution (§12.1).
+
+    Sessions resolve their software identity from the Caffeinated.Core assembly — before this
+    file existed, only Caffeinated.App carried a version and sessions stamped the .NET default
+    1.0.0+hash (caught live on 2026-07-07 from a real session record).
+
+    Keep InformationalVersion X.Y.Z-dev between tags; the release flow drops the
+    -dev suffix, tags vX.Y.Z, and CI builds the portable folder from that tag.
+  -->
+  <!--
+    Reproducible restores (roadmap T-7): every project records its exact package graph in
+    packages.lock.json, and CI restores in locked mode — a package that changed underneath fails
+    the build instead of changing the software quietly. The release publishes win-x64, so that
+    runtime is restored here too: publishing never rewrites a lock file, and so never turns a
+    clean release tree "dirty".
+  -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>0.2.0</Version>
+    <InformationalVersion>0.2.0-dev</InformationalVersion>
+  </PropertyGroup>
+
+  <!--
+    Build state: did this binary come from a clean checkout? Caffeinated.Core is stamped with
+    [assembly: AssemblyMetadata("BuildState", "clean|dirty|unknown")] and SoftwareIdentity
+    appends ".dirty" to the version a session records. An accredited record must come from a
+    tagged, clean build; the report and the readiness card say so when it does not.
+    The file is rewritten only when the state changes, so incremental builds stay incremental.
+  -->
+  <Target Name="CaffeinatedBuildState" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Caffeinated.Core'">
+    <Exec Command="git status --porcelain --untracked-files=no" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          ContinueOnError="true" EchoOff="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_CaffeinatedGitStatus" />
+      <Output TaskParameter="ExitCode" PropertyName="_CaffeinatedGitExit" />
+    </Exec>
+    <PropertyGroup>
+      <CaffeinatedBuildState Condition="'$(_CaffeinatedGitExit)' != '0'">unknown</CaffeinatedBuildState>
+      <CaffeinatedBuildState Condition="'$(_CaffeinatedGitExit)' == '0' and '$(_CaffeinatedGitStatus)' == ''">clean</CaffeinatedBuildState>
+      <CaffeinatedBuildState Condition="'$(_CaffeinatedGitExit)' == '0' and '$(_CaffeinatedGitStatus)' != ''">dirty</CaffeinatedBuildState>
+      <_CaffeinatedBuildStateFile>$(IntermediateOutputPath)CaffeinatedBuildState.g.cs</_CaffeinatedBuildStateFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_CaffeinatedBuildStateFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="[assembly: System.Reflection.AssemblyMetadata(&quot;BuildState&quot;, &quot;$(CaffeinatedBuildState)&quot;)]" />
+    <ItemGroup>
+      <Compile Include="$(_CaffeinatedBuildStateFile)" />
+      <FileWrites Include="$(_CaffeinatedBuildStateFile)" />
+    </ItemGroup>
+  </Target>
+</Project>

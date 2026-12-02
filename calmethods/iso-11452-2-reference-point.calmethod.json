@@ -1,0 +1,36 @@
+{
+  "Schema": 1,
+  "Id": "iso-11452-2-reference-point",
+  "Name": "ISO 11452-2 · single reference point (ALSE, automotive components)",
+  "Standard": "ISO 11452-2, 8.3 substitution method (2004 numbering; 9.3 in the 2019 edition)",
+  "Description": "No uniform area: one probe at the reference point, calibrated with an unmodulated carrier without DUT, harness or peripherals, both polarisations (horizontal from 400 MHz). Forward power is recorded per frequency and replayed during the DUT test; a probe may sit above the harness then, for monitoring only. Levels, modulation and dwell come from the test plan (the OEM specification). AM in ISO 11452-1 is peak-conserving, so the calibration level is the test level.",
+  "Positions": [
+    {
+      "Index": 1,
+      "Label": "REF",
+      "XCm": 0,
+      "YCm": 0,
+      "Note": "phase centre 150 ± 10 mm above the ground plane, 100 ± 10 mm in from its front edge; 80–1000 MHz in line with the centre of the 1500 mm harness run, above 1 GHz in line with the DUT"
+    }
+  ],
+  "LevelSetting": "ConstantField",
+  "Uniformity": {
+    "WindowDb": 0,
+    "MinimumFraction": 0,
+    "RelaxedWindowDb": null,
+    "RelaxedMaxFraction": 0,
+    "RelaxedBelowHz": null,
+    "Reference": "SinglePoint"
+  },
+  "LevelFactor": 1.0,
+  "Linearity": {
+    "Enabled": false,
+    "StepDb": 5.1,
+    "MinDropDb": 3.1,
+    "MaxDropDb": 7.1
+  },
+  "MaxStepPercent": 1.0,
+  "ValidityDays": 365,
+  "ProbePlacement": "Phase centre 150 ± 10 mm above the ground plane and 100 ± 10 mm from its front edge, in line with the harness centre (to 1 GHz) or the DUT (above).",
+  "AntennaPlacement": "1000 ± 10 mm from the probe's phase centre (biconical midpoint, nearest part of a log-periodic or horn); antenna phase centre 100 ± 10 mm above the ground plane; elements ≥ 250 mm from the floor, ≥ 500 mm from absorber, ≥ 1500 mm from walls."
+}

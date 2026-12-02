@@ -1,0 +1,248 @@
+<Window x:Class="Caffeinated.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App"
+        Title="Caffeinated EMC — Settings" Width="840" Height="780" MinWidth="700" MinHeight="600" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="True"
+        Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextBrush}">
+    <Window.Resources>
+        <local:ColourTextToBrushConverter x:Key="ColourBrush"/>
+        <!-- one kind of report: the templates of the lab on the left, the sections of the selected template on the right -->
+        <DataTemplate x:Key="ReportKind">
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <DockPanel Grid.Column="0">
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <Button Content="Add" local:Glyph.Kind="Plus" Padding="8,1" Margin="0,0,4,4" Command="{Binding AddCommand}" ToolTip="Add a new report template that has every section."/>
+                        <Button Content="Duplicate" Padding="8,1" Margin="0,0,4,4" Command="{Binding DuplicateCommand}" ToolTip="Make a copy of the selected template. You can then change the copy."/>
+                        <Button Content="Remove" Padding="8,1" Margin="0,0,4,4" Command="{Binding RemoveCommand}" ToolTip="Remove the selected template. A test template that names it then writes no report for it."/>
+                    </WrapPanel>
+                    <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Selected}" DisplayMemberPath="Label" AutomationProperties.Name="Report templates"/>
+                </DockPanel>
+                <DockPanel Grid.Column="2" IsEnabled="{Binding HasSelection}">
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Selected.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4" AutomationProperties.Name="Report template name"
+                                 ToolTip="Test templates refer to this name. The program writes the reports of this template to CaffeinatedData\Reports\&lt;record&gt;\&lt;this name&gt;\"/>
+                        <TextBlock Grid.Row="1" Text="For" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Selected.Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Report template description"
+                                 ToolTip="The reader of this report ('the customer', 'the file'). The editors of the test templates show this text."/>
+                    </Grid>
+                    <Border Background="{DynamicResource ContentBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="5" Padding="12,8">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <TextBlock DockPanel.Dock="Left" Text="LAYOUT" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <TextBlock Text="Presets" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{DynamicResource TextDimBrush}"/>
+                                    <Button Content="Everything" Padding="8,1" Margin="0,0,4,0" FontSize="11.5" Command="{Binding EverythingCommand}" ToolTip="Every section, in the sequence of the report that the program writes at close."/>
+                                    <Button Content="Results" Padding="8,1" FontSize="11.5" Command="{Binding ResultsCommand}" ToolTip="For a reader: the results and what was tested, without the audit trail"/>
+                                </StackPanel>
+                                <Button Content="Edit layout…" HorizontalAlignment="Left" Padding="10,3" Command="{Binding EditLayoutCommand}" AutomationProperties.Name="Edit layout"
+                                        ToolTip="Open the layout editor. In the editor, drag the blocks into the sequence of the report. Add a heading, a paragraph, the logo, a page break or signature lines. Set a chart to PNG. Hide the blocks that are not necessary for a reader."/>
+                            </DockPanel>
+                            <TextBlock DockPanel.Dock="Bottom" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFaintBrush}" Margin="0,6,0,0"
+                                       Text="A report of this template prints these blocks, in this sequence." ToolTip="A report of this template prints these blocks from the record, in this sequence. The editor shows a preview of the layout in the browser. The preview uses the newest record of this kind."/>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <TextBlock Text="{Binding Selected.LayoutSummary}" TextWrapping="Wrap" FontSize="12"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+    <DockPanel Margin="18,12,18,14">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="Cancel" Width="80" Margin="0,0,8,0" IsCancel="True" Click="Cancel_Click"/>
+            <Button Content="Save" Width="80" Style="{StaticResource PrimaryButton}" Click="Save_Click"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" x:Name="ErrorText" Foreground="{DynamicResource CritBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+        <TabControl x:Name="Tabs" Background="Transparent" BorderThickness="0" Padding="0,8,0,0">
+            <TabItem Header=" General ">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="2,4,8,0">
+        <TextBlock Text="APPEARANCE" Style="{StaticResource Caption}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,6,0,14">
+            <RadioButton x:Name="DarkRadio" Content="Dark" Margin="0,0,18,0" Checked="Theme_Checked"/>
+            <RadioButton x:Name="LightRadio" Content="Light" Checked="Theme_Checked" ToolTip="The theme changes immediately."/>
+        </StackPanel>
+
+        <TextBlock Text="UNIFORM FIELD GRID — DEFAULTS FOR A NEW AREA" Style="{StaticResource Caption}"/>
+        <Grid Margin="0,6,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="130"/><ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="Grid" VerticalAlignment="Center" Margin="0,4"/>
+            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                <TextBox x:Name="RowsBox" Width="40"/>
+                <TextBlock Text="rows  ×" VerticalAlignment="Center" Margin="6,0"/>
+                <TextBox x:Name="ColumnsBox" Width="40"/>
+                <TextBlock Text="columns" VerticalAlignment="Center" Margin="6,0"/>
+            </StackPanel>
+            <TextBlock Grid.Row="1" Text="Spacing" VerticalAlignment="Center" Margin="0,4"/>
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                <TextBox x:Name="SpacingBox" Width="50"/>
+                <TextBlock Text="cm between positions" VerticalAlignment="Center" Margin="6,0"/>
+            </StackPanel>
+            <TextBlock Grid.Row="2" Text="Numbering" VerticalAlignment="Top" Margin="0,8"/>
+            <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,4" Orientation="Horizontal">
+                <ComboBox x:Name="NumberingBox" Width="280" HorizontalAlignment="Left" ItemTemplate="{StaticResource NumberingItem}"/>
+                <local:Hint Text="The position of P01 on the plane as the Calibrate tab draws it, and the direction of the numbers along the row. Use the numbering of the lab, so that the positions of a new calibration agree with the old files."/>
+            </StackPanel>
+        </Grid>
+
+<StackPanel Orientation="Horizontal" Margin="0,14,0,0"><TextBlock Text="OPERATORS — AS THEY APPEAR ON RECORDS" Style="{StaticResource Caption}"/><local:Hint Text="Type one operator on each line: the name or the initials that the lab puts on test records. The Operator box in the station bar (top right of each window) shows them in a list. Every record gives the selected operator and the Windows account that started it."/></StackPanel>
+        <TextBox x:Name="OperatorsBox" Height="70" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,6,0,2"/>
+
+<StackPanel Orientation="Horizontal" Margin="0,14,0,0"><TextBlock Text="STATION — ON RECORDS WHEN NO HARDWARE SETUP NAMES ONE" Style="{StaticResource Caption}"/><local:Hint Text="The bench or room that this PC controls (for example 'Emissions bench'). The station name of a radiated hardware setup has priority. This name is for a PC that uses only the emissions windows."/></StackPanel>
+        <TextBox x:Name="StationBox" Margin="0,6,0,2"/>
+
+<StackPanel Orientation="Horizontal" Margin="0,14,0,0"><TextBlock Text="RECORDS — ANCHOR FOLDER" Style="{StaticResource Caption}"/><local:Hint Text="A folder OUTSIDE this PC: a network share that the lab controls. We recommend that the share is append-only for the bench account. The folder gets the manifest hash of every record when a session closes or gets an amendment. Verification compares the records with this folder. Thus a person who changes a record here must also change it there. Empty = no anchor. caffeinated-selftest --verify reads the same setting. The Records topic of the User Guide gives the reason."/></StackPanel>
+        <TextBox x:Name="AnchorBox" Margin="0,6,0,2"/>
+
+<StackPanel Orientation="Horizontal" Margin="0,14,0,0"><TextBlock Text="EQUIPMENT REGISTER — SIGNAL PATHS AND CALIBRATIONS (EMISSIONS)" Style="{StaticResource Caption}"/><local:Hint Text="Empty = only the local file, CaffeinatedData\Equipment\signal-paths.json. You can write this file manually or import it (caffeinated-emissions paths --init writes a first file). If not empty: a signal-paths.json in a different location, or the folder that contains one. This can be a share of the lab, or the folder that gets the export of the equipment database. The program reads the source at each start and makes a local copy. Thus this PC uses the copy when the share is not available. A database is not necessary."/></StackPanel>
+        <DockPanel Margin="0,6,0,2">
+            <Button DockPanel.Dock="Right" Content="Import now" Margin="8,0,0,0" Padding="10,2" Click="ImportEquipment_Click"
+                    ToolTip="Copy the register at this source into CaffeinatedData\Equipment one time. The audit log records the import. Then keep the source empty to use only the copy."/>
+            <TextBox x:Name="EquipmentSourceBox" AutomationProperties.Name="Equipment register source"/>
+        </DockPanel>
+
+        <TextBlock Text="SHORTCUTS" Style="{StaticResource Caption}" Margin="0,14,0,0"/>
+        <DockPanel Margin="0,6,0,2">
+            <Button DockPanel.Dock="Left" Content="Desktop shortcuts…" Click="Shortcuts_Click" Padding="10,2"
+                    ToolTip="Make shortcuts that open Caffeinated EMC directly in the radiated immunity, radiated emissions or conducted emissions window."/>
+            <local:Hint Text="Radiated immunity, radiated emissions, conducted emissions: each shortcut opens Caffeinated EMC directly in its window. The program makes the shortcuts immediately. This does not save the other settings in this window." Margin="10,0,0,0" HorizontalAlignment="Left"/>
+        </DockPanel>
+                </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- the emissions chart: the colour and label of each limit line (the lab's list of 2026-10-23, item 2) -->
+            <TabItem Header=" Emissions " x:Name="EmissionsSettingsTab">
+                <DockPanel Margin="2,4,0,0">
+                    <StackPanel DockPanel.Dock="Top">
+<StackPanel Orientation="Horizontal" Margin="0,0,0,8"><TextBlock Text="LIMIT LINES — COLOUR AND LABEL ON THE CHART" Style="{StaticResource Caption}"/><local:Hint Text="Every limit line that CaffeinatedData contains. Colour: a name (Red, Orange, Violet, Teal, Magenta, Green, Olive, Brown, Blue, Gray, Black, White) or #RRGGBB. Empty = the colours of Caffeinated EMC: red for the first line of a template (usually the scan limit of every band), then violet, teal, magenta… for the subsequent lines. Label: the text that the chart writes at the end of the line and in the legend. Empty = the file name of the line."/></StackPanel>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="30"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Limit line" FontSize="11" Foreground="{DynamicResource TextDimBrush}"/>
+                            <TextBlock Grid.Column="1" Text="Colour" FontSize="11" Foreground="{DynamicResource TextDimBrush}"/>
+                            <TextBlock Grid.Column="3" Text="Label" FontSize="11" Foreground="{DynamicResource TextDimBrush}"/>
+                        </Grid>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Bottom" x:Name="NoLimitsText" FontSize="11" Foreground="{DynamicResource TextFaintBrush}" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="No limit lines yet. Use Import TDK… in the Emissions window." Visibility="Collapsed"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="LimitStylesList" AutomationProperties.Name="Limit line styles">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="30"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip="{Binding File}"/>
+                                        <ComboBox Grid.Column="1" IsEditable="True" Margin="0,0,6,0" Text="{Binding Colour, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Colour"
+                                                  ItemsSource="{Binding DataContext.ColourNames, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                  ToolTip="A colour name from the list, a WPF colour name, or #RRGGBB. Empty = the colour of Caffeinated EMC."/>
+                                        <Border Grid.Column="2" Width="18" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" VerticalAlignment="Center"
+                                                Background="{Binding Colour, Converter={StaticResource ColourBrush}}" ToolTip="The colour of the line on the chart."/>
+                                        <TextBox Grid.Column="3" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Margin="6,0,0,0" AutomationProperties.Name="Label"
+                                                 ToolTip="{Binding Fallback, StringFormat='The label at the end of the line and in the legend. Empty = {0}'}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+
+            <!-- the link of the lab to its management platform: only if the link module is adjacent to the program (docs/toolbox-integration.md §4) -->
+            <TabItem Header=" Lab " x:Name="LabTab" Visibility="Collapsed">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="2,4,8,0">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="LAB LINK — THE LAB'S MANAGEMENT PLATFORM" Style="{StaticResource Caption}"/><local:Hint Text="A module that comes with the build of the lab, in the folder of caffeinated.exe. Through the module, the program can send a closed record to the platform of the lab and get the equipment register from it (later phases). Without the module, there is no link and every run operates as before. The program keeps the addresses in CaffeinatedData\lab-link.json. The program keeps the secret only for this Windows account, never in the data folder."/></StackPanel>
+                    <TextBlock x:Name="LinkDescribeText" Margin="0,6,0,2" TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}"/>
+                    <TextBlock x:Name="LinkNoteText" Margin="0,2,0,2" TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" Visibility="Collapsed"/>
+                    <StackPanel x:Name="LinkFields">
+                        <Grid Margin="0,8,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Platform address" VerticalAlignment="Center" Margin="0,4"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="ServiceUrlBox" Margin="0,4" AutomationProperties.Name="Platform address"
+                                     ToolTip="The application of the platform, as http://address:port. Its endpoints are below /api/. Empty = not linked."/>
+                            <TextBlock Grid.Row="1" Text="Database address" VerticalAlignment="Center" Margin="0,4"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="DatabaseUrlBox" Margin="0,4" AutomationProperties.Name="Database address"
+                                     ToolTip="The database of the platform, as http://address:port. Caffeinated EMC never reads it. Test connection makes sure that it is available."/>
+                            <TextBlock Grid.Row="2" Text="Station secret" VerticalAlignment="Center" Margin="0,4"/>
+                            <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,4">
+                                <Button DockPanel.Dock="Right" x:Name="ForgetSecretButton" Content="Forget" Padding="10,2" Margin="8,0,0,0" Click="ForgetSecret_Click"
+                                        ToolTip="Remove the stored secret from this Windows account at Save."/>
+                                <TextBlock DockPanel.Dock="Right" x:Name="SecretStateText" VerticalAlignment="Center" Margin="8,0,0,0" FontSize="11" Foreground="{DynamicResource TextDimBrush}"/>
+                                <PasswordBox x:Name="SecretBox" AutomationProperties.Name="Station secret"
+                                             ToolTip="The secret that the platform gave to this station. If you type it here, the program stores it at Save, for this Windows account on this PC. If you keep the box empty, the stored secret stays."/>
+                            </DockPanel>
+                        </Grid>
+                        <DockPanel Margin="0,6,0,2">
+                            <Button DockPanel.Dock="Left" x:Name="TestLinkButton" Content="Test connection" Padding="10,2" Click="TestLink_Click"
+                                    ToolTip="Ask the platform and the database if they are available. The test uses the typed addresses and the stored secret. It takes a few seconds at most. It is not necessary to save first."/>
+                            <TextBlock x:Name="LinkResultText" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"/>
+                        </DockPanel>
+                    </StackPanel>
+                </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- the reports of the lab: heading and footer lines, and the named report templates of each kind -->
+            <TabItem Header=" Reports " x:Name="ReportsTab">
+                <DockPanel Margin="2,4,0,0">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="ON EVERY REPORT WRITTEN FROM A TEMPLATE" Style="{StaticResource Caption}"/>
+                        <Grid Margin="0,6,0,10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Lab name" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="LabNameBox" Margin="0,0,0,4" AutomationProperties.Name="Lab name" ToolTip="The program prints this name above the title of the report. Empty = none."/>
+                            <TextBlock Grid.Row="0" Grid.Column="3" Text="Under it" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                            <TextBox Grid.Row="0" Grid.Column="4" x:Name="SubtitleBox" Margin="0,0,0,4" AutomationProperties.Name="Report subtitle" ToolTip="A line below the name of the lab, for example an address or the accreditation certificate. Empty = none."/>
+                            <TextBlock Grid.Row="1" Text="Footer" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" x:Name="FooterBox" Margin="0,0,0,4" AutomationProperties.Name="Report footer" ToolTip="A line at the bottom of the page, for example a confidentiality statement or a document number. Empty = none."/>
+                            <TextBlock Grid.Row="2" Text="Logo" VerticalAlignment="Top" Margin="0,8,0,0"/>
+                            <!-- the logo: dropped on the row, selected with Browse…, or typed as a path; shown as it will print -->
+                            <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" x:Name="LogoRow" AllowDrop="True" PreviewDragOver="Logo_DragOver" PreviewDrop="Logo_Drop" Margin="0,2,0,0">
+                                <Border DockPanel.Dock="Left" Width="150" Height="60" Margin="0,0,10,0" CornerRadius="4" BorderThickness="1"
+                                        BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource ContentBrush}"
+                                        ToolTip="The logo as the Lab logo block of the report prints it. Drag an image file (PNG, JPEG, GIF, WebP, SVG) from Explorer to this box, or use Browse…">
+                                    <Grid>
+                                        <Image x:Name="LogoPreview" Stretch="Uniform" Margin="4" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <TextBlock x:Name="LogoHint" Text="Drop an image here" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextFaintBrush}" Margin="6,0"/>
+                                    </Grid>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Clear" Padding="10,2" Margin="6,0,0,0" Click="LogoClear_Click" ToolTip="Remove the logo from the reports."/>
+                                        <Button DockPanel.Dock="Right" Content="Browse…" Padding="10,2" Margin="8,0,0,0" Click="LogoBrowse_Click" ToolTip="Select the image file on this PC or on a share."/>
+                                        <TextBox x:Name="LogoBox" AutomationProperties.Name="Logo file" TextChanged="Logo_TextChanged"
+                                                 ToolTip="The path of the image file (PNG, JPEG, GIF, WebP, SVG), on this PC or on a share. The program copies the file into the folder of each report that has a Lab logo block in its layout. Empty = none."/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="LogoState" FontSize="11" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Grid>
+<StackPanel Orientation="Horizontal"><TextBlock Text="REPORT TEMPLATES — WHAT EACH KIND OF REPORT HOLDS" Style="{StaticResource Caption}"/><local:Hint Text="Named variations of a report. A test template selects the report templates that the program writes at close (CaffeinatedData\Reports\&lt;record&gt;\&lt;template&gt;\). Report… on a record writes one at a later time. The report of the record itself always contains everything."/></StackPanel>
+                    </StackPanel>
+                    <TabControl x:Name="KindTabs" Margin="0,8,0,0" Background="Transparent" BorderThickness="0" Padding="0">
+                        <TabItem Header=" Radiated immunity " x:Name="RadiatedTab" ContentTemplate="{StaticResource ReportKind}"/>
+                        <TabItem Header=" Radiated emissions " x:Name="EmissionsTab" ContentTemplate="{StaticResource ReportKind}"/>
+                        <TabItem Header=" Conducted emissions " x:Name="ConductedTab" ContentTemplate="{StaticResource ReportKind}"/>
+                    </TabControl>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
