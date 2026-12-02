@@ -1,0 +1,17 @@
+<Window x:Class="Caffeinated.App.PromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="480" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextBrush}">
+    <StackPanel Margin="18,14">
+        <TextBlock x:Name="Label" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <!-- the question above it gives the box its name, so that a screen reader says what goes in the box -->
+        <TextBox x:Name="Input" AutomationProperties.LabeledBy="{Binding ElementName=Label}"/>
+        <TextBlock x:Name="Hint" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource TextFaintBrush}"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancel" Width="80" Margin="0,0,8,0" IsCancel="True"/>
+            <Button Content="OK" Width="80" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="Ok_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

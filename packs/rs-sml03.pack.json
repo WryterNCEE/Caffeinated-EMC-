@@ -1,0 +1,19 @@
+{
+  "Schema": 1,
+  "Name": "R&S SML03 signal generator",
+  "Description": "Command set proven on a live bench 2026-07-06: FREQ / POW / OUTP / AM:STAT all verified read-back. This instrument accumulates 'Output unleveled; OPU3' errors under load - the drain-on-connect quirk plus Caffeinated EMC's per-point SYST:ERR? poll keep the queue honest.",
+  "Match": ["SML0", "SML,", "SML "],
+  "Class": "Generator",
+  "Model": "R&S SML03",
+  "Quirks": {
+    "settleMs": "50",
+    "drainErrorQueueOnConnect": "true"
+  },
+  "VerifyAtBench": [
+    "AM:DEPT and AM:INT:FREQ syntax (only AM:STAT? was proven live) - verify at first supervised RF run",
+    "AM:SOUR INT (documented in the SML manual 6.13 SOURce:AM; sent every time AM is armed, so a generator left on external AM cannot run an AM dwell as CW) and the read-backs OUTP? / AM:STAT? - confirm the SML answers each without an error-queue entry. If AM:SOUR INT is rejected, set the quirk amSourceCommand to what the unit accepts (or 'none'). PULM and PULM:STAT? are only sent when pulseModulator=true",
+    "FM is standard on the SML (manual 6.17 SOURce:FM: FM:DEV 0 to 20/40 MHz, FM:INT:FREQ 0.1 Hz to 1 MHz shared with AM, FM:SOUR INT, FM:STAT ON|OFF) - needed for IEC 60601-1-2 Table 9 at 450 MHz. Once FM:STAT? answers on this unit, add the quirk fmModulator=true: FM bands can then run, and Caffeinated EMC switches FM off and reads it back before every RF-on",
+    "pulse modulation needs option SML-B3 (1090.5403.02). Syntax per the SML operating manual 6.26 SOURce:PULM (PULM:SOUR INT|EXT, PULM:POL NORM|INV, PULM:STAT ON|OFF) and 6.27 SOURce:PULSe (PULS:PER 100 ns-85 s, PULS:WIDT 20 ns-1.3 s, PULS:DOUB:STAT) - the timing is NOT under PULM:INT. If PULM:STAT? answers on this unit, add the quirk pulseModulator=true; Caffeinated EMC refuses a pulsed band and never sends PULM/PULS without it. The lab's unit is believed NOT to have B3 (2026-09-22)",
+    "post-frequency-change settle: 50 ms is conservative; tune down after scope/meter observation"
+  ]
+}

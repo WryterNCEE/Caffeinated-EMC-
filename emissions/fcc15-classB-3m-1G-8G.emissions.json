@@ -1,0 +1,106 @@
+{
+  "Schema": 1,
+  "Id": "7d2a4c91e5b34f0a9c1d8e6b2a5f3c47",
+  "Name": "FCC 15 Class B 3 m, 1 - 8 GHz (horn, with preamp)",
+  "Description": "Example: the 3 m chamber above 1 GHz as the lab ran it on 2026-10-21 - the prescan in the MXE's Spectrum Analyzer application, sweeping in max hold while the run moves the mast 1-4 m and turns the turntable (TDK's way). Two bands, split at 3.6 GHz: the MXE switches its RF bands there, and a sweep carried across the switch is not one measurement, so the lab's TDK programs stop one range at 3.6 GHz and start the next there. ETS-Lindgren 3117 horn (its newest C63.5 calibration), the 3 m storm cable + BSight mast cable path (TDK's own horn states pair the 3117 with the BSight table; the X1 Under Floor table is the 30 MHz-1 GHz path's), the ETS 3115-PA preamp with its blue cable. Above 1 GHz the standards measure with a 1 MHz bandwidth, peak and average (FCC 15.35(b), CISPR 16-2-3 7.3.5): a 500 kHz step gives 5,201 and 8,801 sweep points. The 'No Restricted Bands' limit lines are the flat Class B limits (54 dBuV/m average, 74 peak at 3 m); the 'Restricted Bands' lines switch the limit OFF inside the restricted bands, so they are not for a prescan. The factor and limit names are the ones caffeinated-import --tdk gives the lab's TDK files; check each is the current calibration before a real run. The mast and turntable names must match the Positioner tab's.",
+  "Standard": "FCC Part 15 Subpart B, Class B (15.109), 3 m",
+  "MeasurementDistance": "3 m",
+  "Polarizations": [
+    "H",
+    "V"
+  ],
+  "AllowLowAttenuation": false,
+  "Mast": "Mast",
+  "Turntable": "Turntable",
+  "Positioner": {
+    "MastMinM": 1,
+    "MastMaxM": 4,
+    "TurntableMinDeg": 0,
+    "TurntableMaxDeg": 359
+  },
+  "PrescanHeightsM": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "PrescanAnglesDeg": [
+    0,
+    359
+  ],
+  "PrescanMotion": "Continuous",
+  "Bands": [
+    {
+      "Name": "1 - 3.6 GHz",
+      "StartHz": 1000000000,
+      "StopHz": 3600000000,
+      "RbwHz": 1000000,
+      "StepHz": 500000,
+      "DwellS": 0.001,
+      "ScanType": "Analyzer",
+      "SweepTimeS": 0,
+      "VbwHz": 0,
+      "SweepCount": 5,
+      "AttenuationDb": 10,
+      "ScanDetector": "Peak",
+      "AntennaFactor": "ETS-Lindgren 3117 Horn SN00000003, 07-23-2026 [C63.5]",
+      "Factors": [
+        "3m Storm Cable (RE002) + BSight Mast cable (100300-003), 2026-06-22",
+        "3115-PA 100001, Orange 000000001, with blue cable, 2026-07-01"
+      ],
+      "ScanLimitName": "FCC 15 Radiated 1GHz-18 GHz 3m AVG (Class B) No Restricted Bands",
+      "Finals": [
+        {
+          "Detector": "Peak",
+          "LimitName": "FCC 15 Radiated 1GHz-18 GHz 3m PK (Class B) No Restricted Bands",
+          "DwellS": 1
+        },
+        {
+          "Detector": "CisprAverage",
+          "LimitName": "FCC 15 Radiated 1GHz-18 GHz 3m AVG (Class B) No Restricted Bands",
+          "DwellS": 1
+        }
+      ],
+      "MaxPeaks": 10,
+      "PeakSpacingHz": 0,
+      "PeakExcursionDb": 6,
+      "PeakThresholdDb": 20
+    },
+    {
+      "Name": "3.6 - 8 GHz",
+      "StartHz": 3600000000,
+      "StopHz": 8000000000,
+      "RbwHz": 1000000,
+      "StepHz": 500000,
+      "DwellS": 0.001,
+      "ScanType": "Analyzer",
+      "SweepTimeS": 0,
+      "VbwHz": 0,
+      "SweepCount": 5,
+      "AttenuationDb": 10,
+      "ScanDetector": "Peak",
+      "AntennaFactor": "ETS-Lindgren 3117 Horn SN00000003, 07-23-2026 [C63.5]",
+      "Factors": [
+        "3m Storm Cable (RE002) + BSight Mast cable (100300-003), 2026-06-22",
+        "3115-PA 100001, Orange 000000001, with blue cable, 2026-07-01"
+      ],
+      "ScanLimitName": "FCC 15 Radiated 1GHz-18 GHz 3m AVG (Class B) No Restricted Bands",
+      "Finals": [
+        {
+          "Detector": "Peak",
+          "LimitName": "FCC 15 Radiated 1GHz-18 GHz 3m PK (Class B) No Restricted Bands",
+          "DwellS": 1
+        },
+        {
+          "Detector": "CisprAverage",
+          "LimitName": "FCC 15 Radiated 1GHz-18 GHz 3m AVG (Class B) No Restricted Bands",
+          "DwellS": 1
+        }
+      ],
+      "MaxPeaks": 10,
+      "PeakSpacingHz": 0,
+      "PeakExcursionDb": 6,
+      "PeakThresholdDb": 20
+    }
+  ]
+}

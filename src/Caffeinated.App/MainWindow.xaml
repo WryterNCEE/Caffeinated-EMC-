@@ -1,0 +1,1828 @@
+<Window x:Class="Caffeinated.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App"
+        Title="Caffeinated EMC — EMS Test Automation"
+        Icon="caffeinated-icon.png"
+        Height="780" Width="1280" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ChromeBrush}"
+        FontFamily="Segoe UI" FontSize="12"
+        Foreground="{DynamicResource TextBrush}">
+
+    <Window.InputBindings>
+        <KeyBinding Key="F8" Command="{Binding Run.MarkEventCommand}"/>
+        <KeyBinding Key="F8" Modifiers="Shift" Command="{Binding Run.MarkFailCommand}"/>
+        <KeyBinding Key="F5" Modifiers="Shift" Command="{Binding Run.StopCommand}"/>
+        <!-- Ctrl+C also stops a run, but not where it is the copy command: StopKey.Bind in the code-behind -->
+    </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="Help" Executed="Help_Executed"/>
+    </Window.CommandBindings>
+
+    <DockPanel>
+
+        <!-- ══ Menu bar ══ -->
+        <Menu DockPanel.Dock="Top" Background="{DynamicResource ChromeBrush}">
+            <MenuItem Header="_File">
+                <MenuItem Header="_Import EMC32 folder…" Click="ImportEmc32_Click"/>
+                <MenuItem Header="Open _data folder" Click="OpenDataFolder_Click"/>
+                <MenuItem Header="_Settings…" Click="Settings_Click"/>
+                <MenuItem Header="Open diagnostic _trace" Click="OpenTrace_Click"/>
+                <Separator/>
+                <MenuItem Header="E_xit" Click="Exit_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Test">
+                <MenuItem Header="_Run" Command="{Binding Run.RunCommand}"/>
+                <MenuItem Header="_Stop" Command="{Binding Run.StopCommand}"/>
+                <Separator/>
+                <MenuItem Header="Survey chain _gain…" Command="{Binding Run.SurveyCommand}"
+                          ToolTip="The program measures the chain gain at −30 dBm CW. The plan uses this gain as the forward-power expectation, never as a drive level."/>
+                <MenuItem Header="_Pre-test check…" Command="{Binding Run.PreCheckCommand}"
+                          ToolTip="The program applies CW at the test level at the first frequency of each band. The probe must be in the area, and there must be no EUT. The program saves the pre-check record of today."/>
+                <MenuItem Header="_Linearity check (Annex D)…" Command="{Binding Run.LinearityCommand}"
+                          ToolTip="The program does CW ladders in 1 dB steps at three frequencies for each setup. If the record passes, a template can run below its cal level."/>
+                <Separator/>
+                <MenuItem Header="RF _KILL" Command="{Binding Run.KillCommand}"/>
+                <Separator/>
+                <MenuItem Header="_Verify records…" Click="VerifyRecords_Click"
+                          ToolTip="The program calculates the hashes of each session folder again and verifies the folder against its manifest and the audit log. It shows the name of each item that is changed, absent or added later."/>
+            </MenuItem>
+            <MenuItem Header="_Devices">
+                <MenuItem Header="_Scan for instruments…" Click="ScanDevices_Click"/>
+            </MenuItem>
+            <MenuItem Header="_View">
+                <MenuItem Header="_Explorer" IsCheckable="True"
+                          IsChecked="{Binding Run.ShowExplorer}"/>
+                <MenuItem Header="Sweep _Points" IsCheckable="True"
+                          IsChecked="{Binding Run.ShowPoints}"/>
+                <MenuItem Header="Event _Log" IsCheckable="True"
+                          IsChecked="{Binding Run.ShowEventLog}"/>
+                <Separator/>
+                <MenuItem Header="Radiated e_missions window (preliminary)" Click="EmissionsWindow_Click"
+                          ToolTip="This command opens the radiated emissions window. This window stays open. That window does scans on the Keysight MXE with the TDK factors and limit lines."/>
+                <MenuItem Header="Conducted emissions window (preliminary)" Click="ConductedWindow_Click"
+                          ToolTip="This command opens the conducted emissions window. This window stays open. That window measures the mains port through a LISN on the Keysight MXE, with the TDK factors and limit lines."/>
+                <Separator/>
+                <MenuItem Header="Caffeinated EMC _Guide" IsCheckable="True"
+                          IsChecked="{Binding Guide.Visible}"/>
+            </MenuItem>
+            <MenuItem Header="_Help">
+                <MenuItem Header="_User Guide" InputGestureText="F1" Click="UserGuide_Click"/>
+                <MenuItem Header="_Getting Started (next step)" Click="GettingStarted_Click"/>
+                <MenuItem Header="Load the _simulated bench…" Click="LoadSimBench_Click"
+                          ToolTip="This command adds four virtual SIM instruments, a bound setup, a calibration table and a template that can run. You can use them as a rack to learn the program. This command does not change or use a real instrument."/>
+                <Separator/>
+                <MenuItem Header="Check for _updates…" Click="CheckUpdates_Click"/>
+                <MenuItem Header="_About Caffeinated EMC" Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- ══ Toolbar ══ -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource ToolbarBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1">
+            <DockPanel Margin="10,6">
+                <!-- operator · station · the other windows, and the test that is live on the radiated side: the same control
+                     is in the other tool windows; it is docked first so that it keeps its width -->
+                <local:StationBar DockPanel.Dock="Right" Margin="14,0,0,0"
+                                  SwitchText="Emissions" SwitchClick="EmissionsWindow_Click"
+                                  SwitchToolTip="This button shows the radiated emissions window (preliminary). If the window is closed, the program opens it."
+                                  Switch2Text="CE" Switch2Click="ConductedWindow_Click"
+                                  Switch2ToolTip="This button shows the conducted emissions window (the mains port through a LISN on the MXE, preliminary). If the window is closed, the program opens it."/>
+                <!-- a WrapPanel: on a 1366-wide laptop the note box and the Mark button move to a second
+                     row, and do not go out of view at the right edge -->
+                <WrapPanel Orientation="Horizontal">
+                    <Button Content="Run" local:Glyph.Kind="Play" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding Run.RunCommand}" Width="96" Margin="0,0,6,0"
+                            ToolTip="This button runs the selected template. Then the program shows the prompt for the first position."/>
+                    <Button Content="Stop" local:Glyph.Kind="Stop" Command="{Binding Run.StopCommand}" Margin="0,0,6,0"
+                            ToolTip="Ctrl+C or Shift+F5. This button stops the run: the program switches RF off (and reads it back) and writes the record."/>
+                    <Button Content="RF KILL" local:Glyph.Kind="Bolt" Style="{StaticResource DangerButton}"
+                            Command="{Binding Run.KillCommand}" Margin="0,0,14,0"
+                            ToolTip="The program immediately switches RF OFF on the generator, reads it back and stops the run. This button is always available. The standby of the amplifier is the real kill switch."/>
+                    <Border Width="1" Background="{DynamicResource LineBrush}" Margin="0,2"/>
+                    <TextBlock Text="Template:" VerticalAlignment="Center" Margin="14,0,6,0"
+                               Foreground="{DynamicResource TextDimBrush}"/>
+                    <ComboBox Width="290" VerticalAlignment="Center"
+                              ItemsSource="{Binding Run.Templates}"
+                              SelectedItem="{Binding Run.SelectedTemplate}"
+                              DisplayMemberPath="Name"/>
+                    <Button Content="Survey gain…" Command="{Binding Run.SurveyCommand}" Margin="8,0,0,0"
+                            ToolTip="The program measures the chain gain at −30 dBm CW. The plan uses this gain as the forward-power expectation, never as a drive level."/>
+                    <Border Width="1" Background="{DynamicResource LineBrush}" Margin="14,2,0,2"/>
+                    <Button VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="260" Click="TestDetails_Click"
+                            ToolTip="The details of the test: job, EUT, operating mode, supply, performance criterion, chamber. The program writes them into each record until you change them.">
+                        <TextBlock Text="{Binding Run.DetailsSummary}" TextTrimming="CharacterEllipsis"/>
+                    </Button>
+                    <!-- temperature and humidity are one reading of the room: they wrap together, never separately -->
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Amb °C:" VerticalAlignment="Center" Margin="14,0,4,0"
+                                   Foreground="{DynamicResource TextDimBrush}"/>
+                        <TextBox Width="46" VerticalAlignment="Center" AutomationProperties.Name="Ambient temperature, °C"
+                                 Text="{Binding Run.AmbientTempC, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="RH %:" VerticalAlignment="Center" Margin="10,0,4,0"
+                                   Foreground="{DynamicResource TextDimBrush}"/>
+                        <TextBox Width="46" VerticalAlignment="Center" AutomationProperties.Name="Relative humidity, %"
+                                 Text="{Binding Run.HumidityPct, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <Border Width="1" Background="{DynamicResource LineBrush}" Margin="14,2,0,2"/>
+                    <!-- the box shows the purpose of the note while it is empty: the operator could not know the purpose of a box without a label -->
+                    <Grid VerticalAlignment="Center" Margin="14,0,6,0">
+                        <TextBox Width="150" Text="{Binding Run.MarkNote, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Note for the next EUT mark"
+                                 ToolTip="Optional: type what you saw (a reset, a flicker, a lost link). The program writes it into the record with the next EUT-event mark (F8)."/>
+                        <TextBlock Text="note for the next mark…" IsHitTestVisible="False" Margin="7,0,0,0" VerticalAlignment="Center"
+                                   FontStyle="Italic" Foreground="{DynamicResource TextFaintBrush}"
+                                   Visibility="{Binding Run.MarkNote.Length, Converter={StaticResource ZeroToVis}, FallbackValue=Visible}"/>
+                    </Grid>
+                    <Button Content="Mark EUT event (F8)" local:Glyph.Kind="Mark" VerticalAlignment="Center"
+                            Command="{Binding Run.MarkEventCommand}"
+                            ToolTip="The program writes the note into the record with the current frequency. The verdict of the point does not change."/>
+                    <Button Content="EUT failed (Shift+F8)" local:Glyph.Kind="Warn" VerticalAlignment="Center" Margin="6,0,0,0"
+                            Command="{Binding Run.MarkFailCommand}"
+                            ToolTip="Marks the current point as Fail, with the note. If the template has a threshold search, the search follows."/>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ══ Status bar ══ -->
+        <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource ChromeBrush}"
+                   Foreground="{DynamicResource TextDimBrush}">
+            <StatusBarItem>
+                <TextBlock Text="{Binding Run.BenchText, Mode=OneWay}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Run.BenchIsPhysical}" Value="True">
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource CritBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock>
+                    <Run Text="Run state:"/>
+                    <Run Text="{Binding Run.Outcome, Mode=OneWay}" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}"/>
+                </TextBlock>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock Text="{Binding DataRootText, Mode=OneWay}" ToolTip="{Binding DataRootTip, Mode=OneWay}"
+                           TextTrimming="CharacterEllipsis" MaxWidth="520"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Margin="0,0,12,0" Visibility="{Binding Updates.HasBanner, Converter={StaticResource BoolToVis}}">
+                        <Hyperlink Click="CheckUpdates_Click"><Run Text="{Binding Updates.Banner, Mode=OneWay}"/></Hyperlink>
+                    </TextBlock>
+                    <TextBlock FontFamily="Consolas">
+                        <Run Text="Caffeinated EMC"/>
+                        <Run Text="{Binding SoftwareVersion, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </StatusBarItem>
+        </StatusBar>
+
+        <!-- ══ Workspace ══ -->
+        <Grid Margin="10,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ExplorerCol" Width="235"/>
+                <ColumnDefinition x:Name="ExplorerSplitCol" Width="8"/>
+                <ColumnDefinition Width="*" MinWidth="480"/>
+            </Grid.ColumnDefinitions>
+
+            <GridSplitter x:Name="ExplorerSplitter" Grid.Column="1"
+                          HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+            <!-- Explorer -->
+            <Border x:Name="ExplorerPane" Grid.Column="0" Style="{StaticResource Pane}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                        <TextBlock Text="Caffeinated EMC Explorer" Style="{StaticResource PaneTitle}"/>
+                    </Border>
+                    <TextBox DockPanel.Dock="Top" Margin="4,4,4,2"
+                             Text="{Binding ExplorerFilter, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                             ToolTip="Type text here. The list then shows only the setups, devices, tables and templates with that text in their names."
+                             VerticalContentAlignment="Center">
+                        <TextBox.Style>
+                            <Style TargetType="TextBox">
+                                <Style.Resources>
+                                    <VisualBrush x:Key="hint" Stretch="None" AlignmentX="Left">
+                                        <VisualBrush.Visual>
+                                            <TextBlock Text="  Filter…" Foreground="{DynamicResource TextFaintBrush}"/>
+                                        </VisualBrush.Visual>
+                                    </VisualBrush>
+                                </Style.Resources>
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Background" Value="{StaticResource hint}"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
+                    <TreeView x:Name="ExplorerTree" ItemsSource="{Binding Tree}" BorderThickness="0"
+                              Background="{DynamicResource ContentBrush}" Padding="4"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              MouseDoubleClick="ExplorerTree_MouseDoubleClick"
+                              PreviewMouseRightButtonDown="ExplorerTree_PreviewMouseRightButtonDown"
+                              ContextMenuOpening="ExplorerTree_ContextMenuOpening">
+                        <TreeView.ContextMenu>
+                            <ContextMenu/>
+                        </TreeView.ContextMenu>
+                        <TreeView.ItemContainerStyle>
+                            <!-- BasedOn keeps the template of the theme. A plain Style here replaces it with the WPF
+                                 default. The inactive-selection brush of that default is a light block, with the white
+                                 text of the theme on it (the text is not visible while a dialog is open). -->
+                            <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                                <Setter Property="IsExpanded" Value="True"/>
+                            </Style>
+                        </TreeView.ItemContainerStyle>
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate DataType="{x:Type local:TreeNode}"
+                                                      ItemsSource="{Binding Children}">
+                                <!-- the ⚠ glyph before the name of the item and a line in the tooltip show a problem with the item. A word
+                                     after the name never shows it (such a word pushed the name of every setup out of the pane). -->
+                                <DockPanel ToolTip="{Binding ToolTip}" Background="Transparent">
+                                    <local:Icon DockPanel.Dock="Left" Kind="Warn" Size="12" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                Foreground="{DynamicResource WarnBrush}" Visibility="{Binding Warning, Converter={StaticResource NotNullToVis}}"/>
+                                    <TextBlock Text="{Binding Name}" Padding="0,2" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </DockPanel>
+            </Border>
+
+            <!-- Tabs -->
+            <TabControl x:Name="MainTabs" Grid.Column="2" Background="Transparent" BorderThickness="0" Padding="0,6,0,0">
+
+                <TabItem Header=" Test Run ">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="8"/>
+                            <RowDefinition Height="*" MinHeight="160"/>
+                            <RowDefinition x:Name="LogSplitRow" Height="8"/>
+                            <RowDefinition x:Name="LogRow" Height="180"/>
+                        </Grid.RowDefinitions>
+
+                        <GridSplitter x:Name="LogSplitter" Grid.Row="3"
+                                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+                        <!-- Sweep telemetry -->
+                        <Border Grid.Row="0" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Style="{StaticResource PaneTitle}">
+                                        <Run Text="Sweep"/>
+                                        <Run Text=""
+                                             FontWeight="Normal" Foreground="{DynamicResource TextFaintBrush}"/>
+                                    </TextBlock>
+                                </Border>
+
+                                <!-- Pre-run readiness: validate before the run keys RF (the Now panel replaces it during a run) -->
+                                <Border DockPanel.Dock="Bottom" Margin="12,0,12,10" Padding="10,6" CornerRadius="5"
+                                        Background="{DynamicResource PanelBrush}"
+                                        BorderThickness="1"
+                                        Visibility="{Binding Run.IsRunning, Converter={StaticResource InverseBoolToVis}}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Run.ReadinessGood}" Value="False">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <!-- the headline, and the quantity of each kind: the glyph shows the kind, and the count shows the quantity -->
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0"
+                                                        Visibility="{Binding Run.ReadinessHasIssues, Converter={StaticResource BoolToVis}}"
+                                                        ToolTip="Errors stop the run. The program writes warnings and information into the record.">
+                                                <local:Icon Kind="Cross" Size="12" Foreground="{DynamicResource CritBrush}"/>
+                                                <TextBlock Text="{Binding Run.ReadinessErrors}" Margin="4,0,10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                                <local:Icon Kind="Warn" Size="12" Foreground="{DynamicResource WarnBrush}"/>
+                                                <TextBlock Text="{Binding Run.ReadinessWarnings}" Margin="4,0,10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                                <local:Icon Kind="Info" Size="12" Foreground="{DynamicResource TextDimBrush}"/>
+                                                <TextBlock Text="{Binding Run.ReadinessInfos}" Margin="4,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Run.ReadinessText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Run.ReadinessText}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource GoodBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Run.ReadinessGood}" Value="False">
+                                                                <Setter Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <!-- one line for each issue: the glyph, the first clause, a link to the tab that the issue is about; the full message is the tooltip -->
+                                        <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0"
+                                                      Visibility="{Binding Run.ReadinessHasIssues, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl ItemsSource="{Binding Run.ReadinessIssues}" ItemTemplate="{StaticResource IssueLine}"/>
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- the position in the sweep: the information that the frequency readout alone does not give -->
+                                <Border DockPanel.Dock="Bottom" Margin="12,0,12,10" Padding="10,6" CornerRadius="5" BorderThickness="1"
+                                        Background="{DynamicResource ContentBrush}" BorderBrush="{DynamicResource LineBrush}"
+                                        Visibility="{Binding Run.NowStep, Converter={StaticResource StringToVis}}">
+                                    <DockPanel>
+                                        <local:SweepPositionControl DockPanel.Dock="Right" Width="330" Height="100" Margin="12,0,0,0"
+                                                                    Layout="{Binding Run.NowLayout}" Position="{Binding Run.NowPosition}"
+                                                                    ToolTip="Bands, positions, dwell and the state of the EUT for the current point"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Run.NowStep}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Run.NowWhere}" FontSize="14" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                            <DockPanel Margin="0,4,0,0">
+                                                <!-- only while a point is in progress: after the run, an empty dwell bar gave no information -->
+                                                <ProgressBar DockPanel.Dock="Left" Width="180" Height="8" Minimum="0" Maximum="1"
+                                                             Value="{Binding Run.StepFraction, Mode=OneWay}" VerticalAlignment="Center" ToolTip="The dwell of this point"
+                                                             Visibility="{Binding Run.NowPosition, Converter={StaticResource NotNullToVis}}"/>
+                                                <TextBlock Text="{Binding Run.NowTime}" Margin="10,0,0,0" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextDimBrush}"/>
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding Run.NowEut}" Margin="0,3,0,0" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Visibility="{Binding Run.NowEut, Converter={StaticResource StringToVis}}"
+                                                       ToolTip="The readings of the EUT monitor channels of the template during the last dwell"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal" Margin="14,10,14,12">
+                                    <StackPanel Margin="0,0,28,0">
+                                        <TextBlock Text="FREQUENCY" Style="{StaticResource Caption}"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Run.CurrentMhz}" Style="{StaticResource Mono}"
+                                                       FontSize="30" FontWeight="SemiBold"/>
+                                            <TextBlock Text="MHz" Foreground="{DynamicResource AccentBrush}"
+                                                       FontWeight="SemiBold" Margin="6,0,0,4"
+                                                       VerticalAlignment="Bottom"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Margin="0,0,28,0" VerticalAlignment="Center">
+                                        <TextBlock Text="TARGET" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding Run.TargetText}" Style="{StaticResource Mono}"
+                                                   FontSize="14" Margin="0,3,0,0"/>
+                                    </StackPanel>
+
+                                    <StackPanel Margin="0,0,28,0" VerticalAlignment="Center" Width="170">
+                                        <DockPanel>
+                                            <TextBlock Text="FWD" Style="{StaticResource Caption}"/>
+                                            <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                                       Text="{Binding Run.ForwardW, StringFormat={}{0:F1} W}"
+                                                       Style="{StaticResource Mono}" FontSize="12"/>
+                                        </DockPanel>
+                                        <ProgressBar Height="7" Margin="0,3,0,6" Maximum="200"
+                                                     Value="{Binding Run.ForwardW, Mode=OneWay}"
+                                                     Foreground="{DynamicResource AccentBrush}"
+                                                     Background="{DynamicResource PanelBrush}"
+                                                     BorderBrush="{DynamicResource LineSoftBrush}"/>
+                                        <DockPanel>
+                                            <TextBlock Text="REFL" Style="{StaticResource Caption}"/>
+                                            <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                                       Text="{Binding Run.ReflectedW, StringFormat={}{0:F2} W}"
+                                                       Style="{StaticResource Mono}" FontSize="12"/>
+                                        </DockPanel>
+                                        <ProgressBar Height="7" Margin="0,3,0,0" Maximum="25"
+                                                     Value="{Binding Run.ReflectedW, Mode=OneWay}"
+                                                     Foreground="{DynamicResource GoodBrush}"
+                                                     Background="{DynamicResource PanelBrush}"
+                                                     BorderBrush="{DynamicResource LineSoftBrush}"/>
+                                    </StackPanel>
+
+                                    <!-- field-probe witness: the field that the chamber made from the commanded level.
+                                         V/m by default; the picker changes the DISPLAY only - records stay in V/m -->
+                                    <StackPanel Margin="0,0,28,0" VerticalAlignment="Center" MinWidth="150">
+                                        <DockPanel>
+                                            <TextBlock Text="FIELD" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                                            <ComboBox DockPanel.Dock="Right" HorizontalAlignment="Right" Width="92" Height="18"
+                                                      FontSize="10" Padding="3,0" Margin="8,0,0,0"
+                                                      ItemsSource="{Binding Run.FieldUnits}"
+                                                      DisplayMemberPath="Label"
+                                                      SelectedItem="{Binding Run.FieldUnit}"
+                                                      ToolTip="This changes the unit on the screen only. Sessions, points.csv and logs always record V/m."/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Run.FieldText}" Style="{StaticResource Mono}"
+                                                   FontSize="14" Margin="0,3,0,0"/>
+                                        <TextBlock Text="{Binding Run.FieldDeltaText}" Style="{StaticResource Mono}"
+                                                   FontSize="10" Opacity="0.75" Margin="0,1,0,0" TextWrapping="Wrap" MaxWidth="260"/>
+                                        <Button Content="Check probe" Command="{Binding Run.CheckWitnessCommand}" HorizontalAlignment="Left"
+                                                FontSize="10" Padding="8,0" Margin="0,3,0,0"
+                                                Visibility="{Binding Run.HasWitnessServer, Converter={StaticResource BoolToVis}}"
+                                                ToolTip="This button asks the probe server if it operates, if the laser is ready and if it found the cal. To start the server or to switch the laser, use Device List."/>
+                                    </StackPanel>
+
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="POINT" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding Run.PointProgress}" Style="{StaticResource Mono}"
+                                                   FontSize="14" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Chart + points -->
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MinWidth="240"/>
+                                <ColumnDefinition x:Name="PointsSplitCol" Width="8"/>
+                                <ColumnDefinition x:Name="PointsCol" Width="360"/>
+                            </Grid.ColumnDefinitions>
+
+                            <GridSplitter x:Name="PointsSplitter" Grid.Column="1"
+                                          HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+                            <Border Grid.Column="0" Style="{StaticResource Pane}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Add chart" local:Glyph.Kind="Plus"
+                                                    Command="{Binding Run.AddChartCommand}" Margin="0,-2"/>
+                                            <TextBlock Style="{StaticResource PaneTitle}">
+                                                <Run Text="Charts"/>
+                                                <Run Text="— dashed = reference · dots = measured (green pass / amber degraded / red fail)"
+                                                     FontWeight="Normal" Foreground="{DynamicResource TextFaintBrush}"/>
+                                            </TextBlock>
+                                        </DockPanel>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Run.Charts}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="1"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="4,2">
+                                                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,2,0,2">
+                                                        <ComboBox Width="190" FontSize="11"
+                                                                  ItemsSource="{Binding Options}"
+                                                                  SelectedItem="{Binding SelectedOption}"
+                                                                  DisplayMemberPath="Label"/>
+                                                        <CheckBox Content="Reference" FontSize="11" Margin="10,0,0,0"
+                                                                  VerticalAlignment="Center"
+                                                                  IsChecked="{Binding ShowExpected}"
+                                                                  Visibility="{Binding HasExpected,
+                                                                      Converter={StaticResource BoolToVis}}"/>
+                                                        <Button local:Glyph.Kind="Close" FontSize="10" Padding="6,1" Margin="10,0,0,0"
+                                                                Command="{Binding RemoveCommand}"
+                                                                ToolTip="Remove this chart"/>
+                                                    </StackPanel>
+                                                    <local:SweepChartControl
+                                                        Samples="{Binding DataContext.Run.Samples,
+                                                            RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        Metric="{Binding Metric}"
+                                                        ShowExpected="{Binding ShowExpected}"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </DockPanel>
+                            </Border>
+
+                            <Border x:Name="PointsPane" Grid.Column="2" Style="{StaticResource Pane}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                        <TextBlock Text="Sweep Points" Style="{StaticResource PaneTitle}"/>
+                                    </Border>
+                                    <ListView ItemsSource="{Binding Run.Points}" FontFamily="Consolas" FontSize="11">
+                                        <ListView.View>
+                                            <GridView>
+                                                <GridViewColumn Header="MHz" Width="78" DisplayMemberBinding="{Binding Mhz}"/>
+                                                <GridViewColumn Header="Exp W" Width="66" DisplayMemberBinding="{Binding ExpectedW}"/>
+                                                <GridViewColumn Header="Meas W" Width="66" DisplayMemberBinding="{Binding MeasuredW}"/>
+                                                <GridViewColumn Header="Refl W" Width="58" DisplayMemberBinding="{Binding ReflectedW}"/>
+                                                <GridViewColumn Header="V/m" Width="54" DisplayMemberBinding="{Binding FieldVm}"/>
+                                                <GridViewColumn Header="Verdict" Width="76" DisplayMemberBinding="{Binding Verdict}"/>
+                                            </GridView>
+                                        </ListView.View>
+                                    </ListView>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Event log -->
+                        <Border x:Name="EventLogPane" Grid.Row="4" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Event Log" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <ListView x:Name="EventLogList" ItemsSource="{Binding Run.Events}" FontSize="11.5">
+                                    <ListView.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Copy detail" Click="EventCopyDetail_Click"/>
+                                            <MenuItem Header="Copy row" Click="EventCopyRow_Click"/>
+                                        </ContextMenu>
+                                    </ListView.ContextMenu>
+                                    <ListView.View>
+                                        <GridView>
+                                            <GridViewColumn Header="Time" Width="75"
+                                                            DisplayMemberBinding="{Binding Time}"/>
+                                            <GridViewColumn Header="Type" Width="160"
+                                                            DisplayMemberBinding="{Binding Type}"/>
+                                            <GridViewColumn Header="Detail" Width="760"
+                                                            DisplayMemberBinding="{Binding Detail}"/>
+                                        </GridView>
+                                    </ListView.View>
+                                </ListView>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header=" Calibrate " DataContext="{Binding Calibrate}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="330"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Uniformity Calibration" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="12,10">
+                                    <TextBlock Text="HARDWARE SETUP" Style="{StaticResource Caption}"/>
+                                    <ComboBox Margin="0,4,0,10" ItemsSource="{Binding Setups}"
+                                              SelectedItem="{Binding SelectedSetup}" DisplayMemberPath="Name"/>
+                                    <TextBlock Margin="0,-6,0,10" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}"
+                                               Visibility="{Binding Setups.Count, Converter={StaticResource ZeroToVis}}"
+                                               Text="No hardware setups yet. Make one in Hardware Setups." ToolTip="There is no hardware setup. Make one in Hardware Setups (with the generator, the meter and the field probe bound). Then it shows here."/>
+
+                                    <TextBlock Text="FREQUENCIES" Style="{StaticResource Caption}"/>
+                                    <ComboBox Margin="0,4,0,4" ItemsSource="{Binding SteppingChoices}" SelectedItem="{Binding SteppingChoice}"
+                                              ToolTip="Log %, linear MHz, or a spot list"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2" Visibility="{Binding IsRange, Converter={StaticResource BoolToVis}}">
+                                        <TextBox Width="72" Text="{Binding StartMHz, UpdateSourceTrigger=PropertyChanged}" ToolTip="Start, MHz"/>
+                                        <TextBlock Text="–" VerticalAlignment="Center" Margin="5,0"/>
+                                        <TextBox Width="72" Text="{Binding StopMHz, UpdateSourceTrigger=PropertyChanged}" ToolTip="Stop, MHz"/>
+                                        <TextBlock Text="MHz" VerticalAlignment="Center" Margin="5,0,8,0"/>
+                                        <TextBox Width="50" Text="{Binding StepPercent, UpdateSourceTrigger=PropertyChanged}" ToolTip="Step, %"
+                                                 Visibility="{Binding IsLog, Converter={StaticResource BoolToVis}}"/>
+                                        <TextBox Width="50" Text="{Binding StepMHz, UpdateSourceTrigger=PropertyChanged}" ToolTip="Step, MHz"
+                                                 Visibility="{Binding IsLinear, Converter={StaticResource BoolToVis}}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,0,2" Visibility="{Binding IsList, Converter={StaticResource BoolToVis}}">
+                                        <TextBox Text="{Binding SpotListText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" MinHeight="22"
+                                                 ToolTip="Type the frequencies in MHz, with a comma or a space between them. Each frequency must have a cal point (Calibrate → spot list)."/>
+                                        <TextBlock Text="or use the frequencies of a template on this setup:" FontSize="11" Margin="0,4,0,0"
+                                                   Foreground="{DynamicResource TextDimBrush}"/>
+                                        <DockPanel Margin="0,2,0,0">
+                                            <Button DockPanel.Dock="Right" Content="Use its frequencies" Padding="8,1" Margin="6,0,0,0"
+                                                    Command="{Binding UseTemplateFrequenciesCommand}"
+                                                    ToolTip="This button fills the list with each frequency of the bands of this template that are bound to the hardware setup above."/>
+                                            <ComboBox ItemsSource="{Binding Templates}" DisplayMemberPath="Name" SelectedItem="{Binding FrequencyTemplate}"
+                                                      ToolTip="A template. This calibration is made for the frequencies of this template."/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding FrequenciesText}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextFaintBrush}"/>
+
+                                    <TextBlock Text="LEVEL TO CALIBRATE AT (V/m)" Style="{StaticResource Caption}"/>
+                                    <TextBox Width="90" HorizontalAlignment="Left" Margin="0,4,0,2"
+                                             Text="{Binding TargetVm, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="{Binding LevelHint}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"
+                                               Foreground="{DynamicResource TextFaintBrush}"
+                                               Visibility="{Binding LevelHint, Converter={StaticResource StringToVis}}"/>
+
+                                    <TextBlock Text="CAL TABLE NAME" Style="{StaticResource Caption}"/>
+                                    <TextBox Margin="0,4,0,10" Text="{Binding CalName, UpdateSourceTrigger=PropertyChanged}"/>
+
+                                    <!-- the calibration method: one point, or positions that the rule of a standard combines; the presets come with the program in calmethods/ -->
+                                    <TextBlock Text="METHOD" Style="{StaticResource Caption}"/>
+                                    <ComboBox Margin="0,4,0,4" ItemsSource="{Binding Methods}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedMethod}"
+                                              ToolTip="The presets are in calmethods\, in the same folder as caffeinated.exe. The methods of the lab are in CaffeinatedData\CalMethods (Copy preset, edit, Reload)"/>
+                                    <TextBlock Text="{Binding MethodText}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,6"
+                                               Foreground="{DynamicResource TextFaintBrush}" ToolTip="{Binding MethodTip}"/>
+                                    <!-- the methods are JSON files (A-7): the folder of the methods of the lab, a copy of a preset to edit, a new read -->
+                                    <WrapPanel Margin="0,0,0,4">
+                                        <Button Content="Open folder" Margin="0,0,6,4" Command="{Binding OpenMethodsFolderCommand}"
+                                                ToolTip="CaffeinatedData\CalMethods: the calibration methods of the lab, one JSON file for each method"/>
+                                        <Button Content="Copy preset to CaffeinatedData" Margin="0,0,6,4" Command="{Binding CopyMethodPresetCommand}"
+                                                ToolTip="This button copies the selected preset that came with the program into CaffeinatedData\CalMethods as a method of the lab. The copy has the same id and a name that ends with '— lab copy'. Edit that file, then click Reload."/>
+                                        <Button Content="Reload" Margin="0,0,0,4" Command="{Binding ReloadMethodsCommand}"
+                                                ToolTip="After you edit a method file or a budget file, click this button. The program reads the files again."/>
+                                    </WrapPanel>
+                                    <!-- one short line, the whole message on hover: the warning does not push the form down -->
+                                    <DockPanel Margin="0,0,0,6" ToolTip="{Binding MethodFileProblems}" Background="Transparent"
+                                               Visibility="{Binding HasMethodFileProblems, Converter={StaticResource BoolToVis}}">
+                                        <local:Icon DockPanel.Dock="Left" Kind="Warn" Size="12" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource WarnBrush}"/>
+                                        <TextBlock Text="{Binding MethodFileProblems}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,4" Visibility="{Binding IsCustomGrid, Converter={StaticResource BoolToVis}}">
+                                        <TextBox Width="40" TextAlignment="Center" Text="{Binding GridRows, UpdateSourceTrigger=PropertyChanged}" ToolTip="rows"/>
+                                        <TextBlock Text="×" VerticalAlignment="Center" Margin="4,0"/>
+                                        <TextBox Width="40" TextAlignment="Center" Text="{Binding GridColumns, UpdateSourceTrigger=PropertyChanged}" ToolTip="columns"/>
+                                        <TextBlock Text="positions," VerticalAlignment="Center" Margin="6,0"/>
+                                        <TextBox Width="50" TextAlignment="Center" Text="{Binding GridSpacingCm, UpdateSourceTrigger=PropertyChanged}" ToolTip="spacing between positions"/>
+                                        <TextBlock Text="cm apart" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                    <ComboBox Width="240" HorizontalAlignment="Left" Margin="0,2,0,4" ItemsSource="{Binding NumberingOptions}" ItemTemplate="{StaticResource NumberingItem}" SelectedItem="{Binding Numbering}"
+                                              Visibility="{Binding IsCustomGrid, Converter={StaticResource BoolToVis}}"
+                                              ToolTip="The location of P01 and the direction of the numbers. The default is set in File → Settings."/>
+                                    <!-- the positions as the operator sees them: the antenna is at the upper left and points at the plane,
+                                         one marker for each position; click the marker of the position of the probe -->
+                                    <!-- the geometry of the method, drawn for every method: the points that it uses are lit -->
+                                    <local:UniformGridControl Positions="{Binding Positions}" Caption="{Binding Caption}" Cells="{Binding Cells}" Margin="0,2,0,6"
+                                                              Visibility="{Binding Positions.Count, Converter={StaticResource NonZeroToVis}}"/>
+                                    <TextBlock Text="{Binding AreaText}" TextWrapping="Wrap" Margin="0,0,0,6" FontSize="11"
+                                               Foreground="{DynamicResource TextDimBrush}"
+                                               Visibility="{Binding UniformField, Converter={StaticResource BoolToVis}}"/>
+                                    <WrapPanel Orientation="Horizontal" Margin="0,0,0,10"
+                                               Visibility="{Binding UniformField, Converter={StaticResource BoolToVis}}">
+                                        <Button Content="Combine &amp; save" Command="{Binding CombineCommand}" Padding="10,2" Margin="0,0,0,4"
+                                                ToolTip="This button makes the cal table of the area from all positions. It writes the uniformity report (.uniformity.csv / .json) in the same folder."/>
+                                        <TextBlock Text="at" VerticalAlignment="Center" Margin="6,0,4,0"/>
+                                        <TextBox Width="40" Text="{Binding CombineLevel, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="The level (V/m) at which the program combines the table of the area. Blank = the target of the positions."/>
+                                        <TextBlock Text="V/m" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                        <Button Content="Discard selected" Command="{Binding DiscardLastPositionCommand}" Padding="10,2" Margin="10,0,0,4"
+                                                ToolTip="This button deletes the table of the selected position. Then you can calibrate that position again."/>
+                                    </WrapPanel>
+
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Run Cal" local:Glyph.Kind="Play" Width="100" Style="{StaticResource PrimaryButton}"
+                                                Command="{Binding RunCalCommand}"/>
+                                        <Button Content="Stop" local:Glyph.Kind="Stop" Width="70" Margin="8,0,0,0" Command="{Binding StopCommand}"/>
+                                        <local:Hint Text="Closed-loop: at each point, the program levels the field probe to the target. The program records the generator level, the forward power and the MEASURED headroom (+5.1 dB AM peak check). The saved table is bound to this setup by its hash." Margin="10,0,0,0"/>
+                                        <TextBlock Text="{Binding ProgressText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                   FontFamily="Consolas"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding Status}" Margin="0,12,0,0" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextDimBrush}"/>
+                                </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="8"/>
+                                <RowDefinition Height="150"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" Style="{StaticResource Pane}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                        <TextBlock Text="Calibration Points" Style="{StaticResource PaneTitle}"/>
+                                    </Border>
+                                    <ListView ItemsSource="{Binding Points}" FontFamily="Consolas" FontSize="11.5">
+                                        <ListView.View>
+                                            <GridView>
+                                                <GridViewColumn Header="MHz" Width="95" DisplayMemberBinding="{Binding Mhz}"/>
+                                                <GridViewColumn Header="Level dBm" Width="90" DisplayMemberBinding="{Binding LevelDbm}"/>
+                                                <GridViewColumn Header="Forward W" Width="90" DisplayMemberBinding="{Binding ForwardW}"/>
+                                                <GridViewColumn Header="Refl W" Width="80" DisplayMemberBinding="{Binding ReflectedW}"/>
+                                                <GridViewColumn Header="Saturation drop dB" Width="130" DisplayMemberBinding="{Binding SaturationDrop}"/>
+                                                <GridViewColumn Header="Iters" Width="55" DisplayMemberBinding="{Binding Iterations}"/>
+                                            </GridView>
+                                        </ListView.View>
+                                    </ListView>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Grid.Row="2" Style="{StaticResource Pane}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                        <TextBlock Text="Calibration Log" Style="{StaticResource PaneTitle}"/>
+                                    </Border>
+                                    <ListBox ItemsSource="{Binding Log}" BorderThickness="0"
+                                             FontFamily="Consolas" FontSize="11"/>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header=" Rehearse " DataContext="{Binding Rehearse}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="330"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <TextBlock Text="Camera:" VerticalAlignment="Center" Margin="0,0,4,0"
+                                                       Foreground="{DynamicResource TextDimBrush}"/>
+                                            <!-- by name (A-6): an index changes when the operator connects a USB camera again; the name does not -->
+                                            <ComboBox Width="220" Margin="0,-3"
+                                                      ItemsSource="{Binding CameraOptions}" SelectedItem="{Binding Camera}"
+                                                      ToolTip="The names of the cameras on this PC, or 'demo' for the synthetic bench. Runs use the same selection."/>
+                                            <Button local:Glyph.Kind="Refresh" Margin="4,-3,0,-3" Padding="6,0" Command="{Binding RefreshCamerasCommand}"
+                                                    ToolTip="This button makes the list of cameras again. Use it after you connect a camera."/>
+                                            <Button Content="Start" local:Glyph.Kind="Play" Margin="8,-3,0,-3" Style="{StaticResource PrimaryButton}"
+                                                    Command="{Binding StartCommand}"/>
+                                            <Button Content="Stop" local:Glyph.Kind="Stop" Margin="6,-3,0,-3" Command="{Binding StopCommand}"/>
+                                            <Button Content="{Binding DemoToggleText}" local:Glyph.Kind="{Binding DemoToggleGlyph}" Margin="6,-3,0,-3"
+                                                    Command="{Binding DemoToggleCommand}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Rehearse — drag on the preview to add an ROI"
+                                                   Style="{StaticResource PaneTitle}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                    </DockPanel>
+                                </Border>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="10,4"
+                                           Foreground="{DynamicResource TextDimBrush}" TextWrapping="Wrap"/>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding CameraNote}" Margin="10,4,10,0"
+                                           Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"
+                                           Visibility="{Binding CameraNote, Converter={StaticResource StringToVis}}"/>
+                                <Viewbox Stretch="Uniform">
+                                    <Grid Width="640" Height="480" Background="Black">
+                                        <Image Source="{Binding Preview}" Stretch="Fill"/>
+                                        <Canvas x:Name="RoiOverlay" Background="Transparent"
+                                                MouseLeftButtonDown="RoiOverlay_MouseDown"
+                                                MouseMove="RoiOverlay_MouseMove"
+                                                MouseLeftButtonUp="RoiOverlay_MouseUp"/>
+                                    </Grid>
+                                </Viewbox>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="110" Margin="0,-3"
+                                                  ItemsSource="{Binding TypeOptions}"
+                                                  SelectedItem="{Binding NextRoiType}"
+                                                  ToolTip="The type of the next ROI that you draw"/>
+                                        <TextBlock Text="ROI Channels" Style="{StaticResource PaneTitle}"/>
+                                    </DockPanel>
+                                </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding Rois}" Margin="6">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1"
+                                                        CornerRadius="4" Padding="8" Margin="0,3"
+                                                        Background="{DynamicResource PanelBrush}">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" local:Glyph.Kind="Close" FontSize="10" Padding="6,1"
+                                                                    Command="{Binding RemoveCommand}"/>
+                                                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                                                     FontWeight="SemiBold" BorderThickness="0"
+                                                                     Background="Transparent"/>
+                                                        </DockPanel>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                            <ComboBox Width="105" ItemsSource="{Binding TypeOptions}"
+                                                                      SelectedItem="{Binding Type}"/>
+                                                            <ComboBox Width="70" Margin="6,0,0,0"
+                                                                      ItemsSource="{Binding ExpectOptions}"
+                                                                      SelectedItem="{Binding MotionExpect}"
+                                                                      Visibility="{Binding IsMotion, Converter={StaticResource BoolToVis}}"/>
+                                                            <CheckBox Content="Fail on change" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                      IsChecked="{Binding FailOnChange}"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding VerdictText}" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                                                        <TextBlock Text="{Binding LiveText}" FontFamily="Consolas" FontSize="10.5"
+                                                                   Foreground="{DynamicResource TextDimBrush}" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header=" Review " DataContext="{Binding Review}">
+                    <Grid>
+                        <Grid.Resources>
+                            <!-- the actions for the selected record, in the menu of one ⋯ (and the right-click of the list): the
+                                 same actions as the right-click of the Explorer; Open report keeps its own button -->
+                            <ContextMenu x:Key="ReviewRecordMenu">
+                                <MenuItem Header="Report…" Click="ReviewReport_Click"
+                                          ToolTip="This command makes a report from this record with one of the report templates of the lab (Settings → Reports). You can change the sections of the report here. The program writes the report to CaffeinatedData\Reports. The record stays as it was when it was closed."/>
+                                <MenuItem Header="Open folder" Click="ReviewOpenFolder_Click" ToolTip="The folder of the record: session json, csv, events, snapshot, manifest"/>
+                                <MenuItem Header="Verify" Click="ReviewVerify_Click" ToolTip="The program calculates the hashes of the record again and verifies the record against its manifest and the audit log."/>
+                                <MenuItem Header="Add note…" Click="ReviewAddNote_Click" ToolTip="Add a note or a review to the record after the run. The record itself does not change."/>
+                                <Separator/>
+                                <MenuItem Header="Archive…" Click="ReviewArchive_Click" ToolTip="This command moves the record to the archive. You can verify the record there too."/>
+                            </ContextMenu>
+                        </Grid.Resources>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="290"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" local:Glyph.Kind="Refresh" AutomationProperties.Name="Rescan" Margin="0,-3"
+                                                Command="{Binding RefreshCommand}" ToolTip="Read the list of records again"/>
+                                        <TextBlock Style="{StaticResource PaneTitle}">
+                                            <Run Text="Records"/>
+                                            <Run Text="— newest first" FontWeight="Normal" Foreground="{DynamicResource TextFaintBrush}"/>
+                                        </TextBlock>
+                                    </DockPanel>
+                                </Border>
+                                <!-- the actions for the selected record: the same actions as the right-click of the Explorer -->
+                                <StackPanel DockPanel.Dock="Bottom" Margin="8,4,8,8" IsEnabled="{Binding HasRecord}">
+                                    <TextBlock Text="{Binding RecordText}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource TextDimBrush}"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" local:Glyph.Kind="More" MinWidth="30" Click="More_Click" ContextMenu="{StaticResource ReviewRecordMenu}"
+                                                AutomationProperties.Name="Record actions" ToolTip="Report with options · folder · verify · note · archive"/>
+                                        <Button Content="Open report" HorizontalAlignment="Left" Click="ReviewOpenReport_Click" ToolTip="The report of the record (its newest amendment if notes were added)"/>
+                                    </DockPanel>
+                                </StackPanel>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="3*"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="2*"/>
+                                    </Grid.RowDefinitions>
+                                    <ListBox Grid.Row="0" Margin="4" BorderThickness="0" ItemsSource="{Binding Records}" SelectedItem="{Binding SelectedRecord}"
+                                             ItemTemplate="{StaticResource RecordLineTemplate}" HorizontalContentAlignment="Stretch"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ContextMenu="{StaticResource ReviewRecordMenu}" PreviewMouseRightButtonDown="ReviewList_PreviewMouseRightButtonDown"/>
+                                    <TextBlock Grid.Row="1" Text="Evidence clips of this record" Style="{StaticResource Caption}" Margin="8,4,8,0"/>
+                                    <ListBox Grid.Row="2" Margin="4" BorderThickness="0" FontFamily="Consolas" FontSize="11"
+                                             ItemsSource="{Binding Clips}" SelectedItem="{Binding SelectedClip}"/>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Playback" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <StackPanel DockPanel.Dock="Bottom" Margin="10,6">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Left" Width="80" Content="{Binding PlayPauseText}" local:Glyph.Kind="{Binding PlayPauseGlyph}"
+                                                Command="{Binding PlayPauseCommand}"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding PositionText}"
+                                                   FontFamily="Consolas" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <Slider Margin="10,0" VerticalAlignment="Center"
+                                                Minimum="0" Maximum="{Binding MaxFrame}"
+                                                Value="{Binding FrameIndex}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Status}" Margin="0,4,0,0"
+                                               Foreground="{DynamicResource TextDimBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Border Background="Black">
+                                    <Grid>
+                                        <Image Source="{Binding FrameImage}" Stretch="Uniform"/>
+                                        <TextBlock Text="No evidence clips yet." HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFaintBrush}" Visibility="{Binding NoClips, Converter={StaticResource BoolToVis}}"
+                                                   ToolTip="The template had no camera channel, thus there is no video. Open report shows the record."/>
+                                    </Grid>
+                                </Border>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header=" Device List " DataContext="{Binding DevicesTab}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Devices" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="8">
+                                    <Button Content="New" local:Glyph.Kind="Plus" Command="{Binding NewCommand}" Margin="0,0,6,0"/>
+                                    <Button Content="Delete" Command="{Binding DeleteCommand}"/>
+                                </StackPanel>
+                                <Grid>
+                                <ListBox ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}"
+                                         BorderThickness="0" Margin="4">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="2">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                <TextBlock FontSize="10.5" Foreground="{DynamicResource TextFaintBrush}">
+                                                    <Run Text="{Binding Class, Mode=OneWay}"/> ·
+                                                    <Run Text="{Binding Mode, Mode=OneWay}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Style="{StaticResource EmptyHint}"
+                                           Visibility="{Binding Devices.Count, Converter={StaticResource ZeroToVis}}">
+                                    <Run Text="No instruments yet." FontWeight="SemiBold" Foreground="{DynamicResource TextDimBrush}"/><LineBreak/>
+                                    <Run Text="Use Devices → Scan for instruments…, or click ＋ New."/>
+                                </TextBlock>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource Pane}" DataContext="{Binding Edit}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Device Properties" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <DockPanel DockPanel.Dock="Bottom" Margin="12,8" LastChildFill="False">
+                                    <TextBlock DockPanel.Dock="Left" Text="Device pack" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox DockPanel.Dock="Left" Width="300" DisplayMemberPath="Name"
+                                              ItemsSource="{Binding DataContext.Packs,
+                                                  RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                              SelectedItem="{Binding DataContext.SelectedPack,
+                                                  RelativeSource={RelativeSource AncestorType=TabItem}}"/>
+                                    <Button DockPanel.Dock="Left" Content="Apply pack" Margin="6,0,0,0"
+                                            ToolTip="This button merges the dialect and connect quirks of the pack into this profile (the values that are in the profile stay). Examine the result, then click Save device."
+                                            Command="{Binding DataContext.ApplyPackCommand,
+                                                RelativeSource={RelativeSource AncestorType=TabItem}}"/>
+                                    <Button DockPanel.Dock="Right" Content="Save device" Style="{StaticResource PrimaryButton}" ToolTip="Save (Ctrl+S)"
+                                            Command="{Binding DataContext.SaveCommand,
+                                                RelativeSource={RelativeSource AncestorType=TabItem}}"/>
+                                    <Button DockPanel.Dock="Right" Content="Discard changes" Margin="0,0,8,0"
+                                            ToolTip="This button sets the form back to the saved version. Runs and readiness use the saved version until you save."
+                                            Command="{Binding DataContext.DiscardCommand,
+                                                RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                            Visibility="{Binding DataContext.IsDirty,
+                                                RelativeSource={RelativeSource AncestorType=TabItem},
+                                                Converter={StaticResource BoolToVis}}"/>
+                                </DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource WarnBrush}"
+                                           Text="{Binding DataContext.DirtyText,
+                                               RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                           Visibility="{Binding DataContext.IsDirty,
+                                               RelativeSource={RelativeSource AncestorType=TabItem},
+                                               Converter={StaticResource BoolToVis}}"/>
+                                <!-- the result of the last save (A-5): this line shows it, with no dialog to close; the next edit clears it -->
+                                <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,0" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource GoodBrush}"
+                                           Text="{Binding DataContext.SaveNote,
+                                               RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                           Visibility="{Binding DataContext.HasSaveNote,
+                                               RelativeSource={RelativeSource AncestorType=TabItem},
+                                               Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,0" TextWrapping="Wrap" FontSize="11"
+                                           Foreground="{DynamicResource TextFaintBrush}"
+                                           Text="{Binding DataContext.PackHint,
+                                               RelativeSource={RelativeSource AncestorType=TabItem}}"/>
+                                <Grid>
+                                <TextBlock Style="{StaticResource EmptyHint}" Visibility="{Binding Converter={StaticResource NullToVis}}">
+                                    <Run Text="Nothing selected." FontWeight="SemiBold" Foreground="{DynamicResource TextDimBrush}"/><LineBreak/>
+                                    <Run Text="Select an instrument, or click ＋ New."/>
+                                </TextBlock>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Converter={StaticResource NotNullToVis}}">
+                                    <Grid Margin="14,10" IsEnabled="{Binding Converter={StaticResource NotNull}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="150"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" Margin="0,6" VerticalAlignment="Center"/>
+                                        <TextBox   Grid.Row="0" Grid.Column="1" Margin="0,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Class" Margin="0,6" VerticalAlignment="Center"/>
+                                        <ComboBox  Grid.Row="1" Grid.Column="1" Margin="0,4" ItemsSource="{Binding Classes}" SelectedItem="{Binding Class}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Model" Margin="0,6" VerticalAlignment="Center"/>
+                                        <TextBox   Grid.Row="2" Grid.Column="1" Margin="0,4" Text="{Binding Model_, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Serial number" Margin="0,6" VerticalAlignment="Center"/>
+                                        <!-- the serial is on its own line; the calibration due date and the certificate are on the next line, and the certificate box always has space -->
+                                        <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,4">
+                                            <TextBox Text="{Binding SerialNumber, UpdateSourceTrigger=PropertyChanged}" ToolTip="The serial number as the record shows it for the instrument"/>
+                                            <DockPanel Margin="0,6,0,0">
+                                                <TextBlock DockPanel.Dock="Left" Text="Calibration due" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBox DockPanel.Dock="Left" Width="110" Text="{Binding CalibrationDue, UpdateSourceTrigger=LostFocus}"
+                                                         ToolTip="yyyy-MM-dd. If a run is after this date, the program gives a warning, and the record shows it."/>
+                                                <TextBlock DockPanel.Dock="Left" Text="Certificate" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                                                <TextBox MinWidth="120" Text="{Binding CalibrationCertificate, UpdateSourceTrigger=PropertyChanged}"
+                                                         ToolTip="The number of the calibration certificate, for the record"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="State" Margin="0,6" VerticalAlignment="Center"/>
+                                        <ComboBox  Grid.Row="4" Grid.Column="1" Margin="0,4" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Transport URI" Margin="0,6" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Row="5" Grid.Column="1" Margin="0,4">
+                                            <TextBox FontFamily="Consolas" Text="{Binding TransportUri, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Margin="0,3,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFaintBrush}"
+                                                       Text="{Binding TransportNote}"/>
+                                        </StackPanel>
+
+                                        <!-- Safety limits as dBm | dBW | W: type in one of them, and the other two follow (the
+                                             vibration-table convention of the lab). Blank = no limit entered. The stored values do not change. -->
+                                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Safety limits" Margin="0,8,0,6" VerticalAlignment="Top"
+                                                   ToolTip="Type the value in the unit that you prefer. The program converts it to the other two units. Blank means that no limit is entered (the plan will give a warning). Blank never means zero."/>
+                                        <Grid Grid.Row="6" Grid.Column="1" Grid.RowSpan="3" Margin="0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="118"/>
+                                                <ColumnDefinition Width="92"/><ColumnDefinition Width="92"/><ColumnDefinition Width="104"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+
+                                            <!-- the rows that have no meaning for this class collapse (amplifier: ratings; generator: drive ceiling) -->
+                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="dBm" Style="{StaticResource Caption}" Margin="2,0,0,2"
+                                                       Visibility="{Binding ShowsNoLimits, Converter={StaticResource InverseBoolToVis}}"/>
+                                            <TextBlock Grid.Row="0" Grid.Column="2" Text="dBW" Style="{StaticResource Caption}" Margin="2,0,0,2"
+                                                       Visibility="{Binding ShowsNoLimits, Converter={StaticResource InverseBoolToVis}}"/>
+                                            <TextBlock Grid.Row="0" Grid.Column="3" Text="W" Style="{StaticResource Caption}" Margin="2,0,0,2"
+                                                       Visibility="{Binding ShowsNoLimits, Converter={StaticResource InverseBoolToVis}}"/>
+
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Max forward" VerticalAlignment="Center" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}"
+                                                       ToolTip="The forward-power rating of the amplifier: the watchdog switches RF off above it"/>
+                                            <TextBox Grid.Row="1" Grid.Column="1" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}" Text="{Binding ForwardLimit.Dbm, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Grid.Row="1" Grid.Column="2" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}" Text="{Binding ForwardLimit.Dbw, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Grid.Row="1" Grid.Column="3" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}" Text="{Binding ForwardLimit.Watts, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="4" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}"
+                                                       Foreground="{DynamicResource CritBrush}" Text="{Binding ForwardLimit.Error}"/>
+
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Max reflected" VerticalAlignment="Center" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}"
+                                                       ToolTip="The reflected power that the amplifier tolerates: the watchdog switches RF off above it"/>
+                                            <TextBox Grid.Row="2" Grid.Column="1" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}" Text="{Binding ReflectedLimit.Dbm, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Grid.Row="2" Grid.Column="2" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}" Text="{Binding ReflectedLimit.Dbw, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Grid.Row="2" Grid.Column="3" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}" Text="{Binding ReflectedLimit.Watts, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Grid.Row="2" Grid.Column="4" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap" Visibility="{Binding ShowsPowerLimits, Converter={StaticResource BoolToVis}}"
+                                                       Foreground="{DynamicResource CritBrush}" Text="{Binding ReflectedLimit.Error}"/>
+
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Max drive (input)" VerticalAlignment="Center" Visibility="{Binding ShowsDriveCeiling, Converter={StaticResource BoolToVis}}"
+                                                       ToolTip="The drive ceiling of the generator: the driver refuses each level above it. The plan compares each point with it before RF."/>
+                                            <TextBox Grid.Row="3" Grid.Column="1" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsDriveCeiling, Converter={StaticResource BoolToVis}}" Text="{Binding DriveCeiling.Dbm, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Grid.Row="3" Grid.Column="2" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsDriveCeiling, Converter={StaticResource BoolToVis}}" Text="{Binding DriveCeiling.Dbw, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Grid.Row="3" Grid.Column="3" Margin="0,2,4,2" FontFamily="Consolas" Visibility="{Binding ShowsDriveCeiling, Converter={StaticResource BoolToVis}}" Text="{Binding DriveCeiling.Watts, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Grid.Row="3" Grid.Column="4" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap" Visibility="{Binding ShowsDriveCeiling, Converter={StaticResource BoolToVis}}"
+                                                       Foreground="{DynamicResource CritBrush}" Text="{Binding DriveCeiling.Error}"/>
+
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" FontSize="11" TextWrapping="Wrap" Margin="0,2"
+                                                       Foreground="{DynamicResource TextFaintBrush}" Text="{Binding LimitsNote}"
+                                                       Visibility="{Binding ShowsNoLimits, Converter={StaticResource BoolToVis}}"/>
+                                        </Grid>
+                                        <TextBlock Grid.Row="9" Grid.Column="0" Text="Band min/max (Hz)" Margin="0,6" VerticalAlignment="Center"
+                                                   Visibility="{Binding ShowsBand, Converter={StaticResource BoolToVis}}"
+                                                   ToolTip="The frequency range of this instrument, in Hz (80000000 = 80 MHz). Before RF, the program refuses a segment or a calibration that is outside this range."/>
+                                        <StackPanel Grid.Row="9" Grid.Column="1" Orientation="Horizontal" Margin="0,4"
+                                                    Visibility="{Binding ShowsBand, Converter={StaticResource BoolToVis}}">
+                                            <TextBox Width="150" Text="{Binding MinFrequencyHz, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Width="150" Margin="6,0,0,0" Text="{Binding MaxFrequencyHz, UpdateSourceTrigger=PropertyChanged}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="10" Grid.Column="0" Text="Quirks (key=value)" Margin="0,6"/>
+                                        <TextBox   Grid.Row="10" Grid.Column="1" Margin="0,4" Height="70" FontFamily="Consolas"
+                                                   AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                                   Text="{Binding QuirksText, UpdateSourceTrigger=LostFocus}"/>
+                                        <!-- the LUMILOOP TCP Server that a tcp:// probe uses: check it, start it, switch the laser (operator only) -->
+                                        <TextBlock Grid.Row="12" Grid.Column="0" Text="Probe server" Margin="0,8,0,6" VerticalAlignment="Top"
+                                                   Visibility="{Binding ShowsProbeServer, Converter={StaticResource BoolToVis}}"
+                                                   ToolTip="The LUMILOOP TCP Server for this probe: Check, Start server, laser on/off. A run never switches the laser."/>
+                                        <StackPanel Grid.Row="12" Grid.Column="1" Margin="0,6,0,4" DataContext="{Binding ProbeServer}"
+                                                    Visibility="{Binding DataContext.ShowsProbeServer, RelativeSource={RelativeSource AncestorType=Grid}, Converter={StaticResource BoolToVis}}">
+                                            <WrapPanel Orientation="Horizontal">
+                                                <Button Content="Check" Command="{Binding CheckCommand}" Padding="10,2" Margin="0,0,6,4"
+                                                        ToolTip="Query-only: identity, laser enabled / ready / safety turn-off, ready to measure, probe serial, calibrated range"/>
+                                                <Button Content="Start server" Command="{Binding StartServerCommand}" Padding="10,2" Margin="0,0,6,4"
+                                                        ToolTip="{Binding ExePath}"/>
+                                                <Button Content="Laser on" Command="{Binding LaserOnCommand}" Padding="10,2" Margin="0,0,6,4"
+                                                        ToolTip="Make sure that the fibres are correctly seated first. After a confirmation, the program enables the supply laser. Then it waits until the laser reports ready."/>
+                                                <Button Content="Laser off" Command="{Binding LaserOffCommand}" Padding="10,2" Margin="0,0,6,4"
+                                                        ToolTip="Switch the laser off before a person touches the probe or the fibres."/>
+                                            </WrapPanel>
+                                            <TextBlock FontSize="11" TextWrapping="Wrap" Text="{Binding StatusText}" FontFamily="Consolas"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="11" Grid.Column="0" Text="Relay map" Margin="0,6" VerticalAlignment="Top"
+                                                   Visibility="{Binding ShowsRelayMap, Converter={StaticResource BoolToVis}}"
+                                                   ToolTip="The data that the device pack of the switch unit put on this profile: the wire command, the relays proven on this bench, and the named paths that a setup can use as a route"/>
+                                        <TextBlock Grid.Row="11" Grid.Column="1" Margin="0,6" FontSize="11" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextDimBrush}" Text="{Binding RelayMapText}"
+                                                   Visibility="{Binding ShowsRelayMap, Converter={StaticResource BoolToVis}}"/>
+                                    </Grid>
+                                </ScrollViewer>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header=" Hardware Setups " DataContext="{Binding SetupsTab}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Hardware Setups" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="8">
+                                    <Button Content="New" local:Glyph.Kind="Plus" Command="{Binding NewCommand}" Margin="0,0,6,0"/>
+                                    <Button Content="Delete" Command="{Binding DeleteCommand}"/>
+                                </StackPanel>
+                                <Grid>
+                                <ListBox ItemsSource="{Binding Setups}" SelectedItem="{Binding Selected}"
+                                         BorderThickness="0" Margin="4" DisplayMemberPath="Name"/>
+                                <TextBlock Style="{StaticResource EmptyHint}"
+                                           Visibility="{Binding Setups.Count, Converter={StaticResource ZeroToVis}}">
+                                    <Run Text="No hardware setups yet." FontWeight="SemiBold" Foreground="{DynamicResource TextDimBrush}"/><LineBreak/>
+                                    <Run Text="Click ＋ New. Then bind the roles and fill in the path."/>
+                                </TextBlock>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource Pane}" DataContext="{Binding Edit}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Setup Properties — bind roles to devices" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,8"
+                                            HorizontalAlignment="Right">
+                                    <Button Content="Discard changes" Margin="0,0,8,0"
+                                            ToolTip="This button sets the form back to the saved version. Runs and readiness use the saved version until you save."
+                                            Command="{Binding DataContext.DiscardCommand,
+                                                RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                            Visibility="{Binding DataContext.IsDirty,
+                                                RelativeSource={RelativeSource AncestorType=TabItem},
+                                                Converter={StaticResource BoolToVis}}"/>
+                                    <Button Content="Save setup" Style="{StaticResource PrimaryButton}" ToolTip="Save (Ctrl+S)"
+                                            Command="{Binding DataContext.SaveCommand,
+                                                RelativeSource={RelativeSource AncestorType=TabItem}}"/>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource WarnBrush}"
+                                           Text="{Binding DataContext.DirtyText,
+                                               RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                           Visibility="{Binding DataContext.IsDirty,
+                                               RelativeSource={RelativeSource AncestorType=TabItem},
+                                               Converter={StaticResource BoolToVis}}"/>
+                                <!-- the result of the last save (A-5): this line shows it, with no dialog to close; the next edit clears it -->
+                                <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,0" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource GoodBrush}"
+                                           Text="{Binding DataContext.SaveNote,
+                                               RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                           Visibility="{Binding DataContext.HasSaveNote,
+                                               RelativeSource={RelativeSource AncestorType=TabItem},
+                                               Converter={StaticResource BoolToVis}}"/>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                    <!-- the setup as a picture (the Hardware Setup dialog of EMC32). If the import made one setup for each band
+                                         of one rack, there is a button for each band, as that dialog has a tab for each band -->
+                                    <ItemsControl Margin="14,10,14,0"
+                                                  ItemsSource="{Binding DataContext.Bands, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                                  Visibility="{Binding DataContext.HasBands, RelativeSource={RelativeSource AncestorType=TabItem},
+                                                      Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding Label}" Command="{Binding SelectCommand}" Margin="0,0,6,0" Padding="10,3">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Border Margin="14,8,14,0" BorderThickness="1" BorderBrush="{DynamicResource LineSoftBrush}">
+                                        <local:SignalPathDiagramControl View="{Binding PathView}" PartClicked="Diagram_PartClicked"/>
+                                    </Border>
+                                    <Grid Margin="14,10" IsEnabled="{Binding Converter={StaticResource NotNull}}"
+                                          Visibility="{Binding Converter={StaticResource NotNullToVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="150"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" Margin="0,6" VerticalAlignment="Center"/>
+                                        <TextBox   Grid.Row="0" Grid.Column="1" Margin="0,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Station ID" Margin="0,6" VerticalAlignment="Center"/>
+                                        <TextBox   Grid.Row="1" Grid.Column="1" Margin="0,4" Text="{Binding StationId, UpdateSourceTrigger=PropertyChanged}"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Generator" Margin="0,6" VerticalAlignment="Center"/>
+                                        <ComboBox  Grid.Row="2" Grid.Column="1" Margin="0,4" ItemsSource="{Binding Generators}"
+                                                   SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding GeneratorProfileId}"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Power meter" Margin="0,6" VerticalAlignment="Center"/>
+                                        <ComboBox  Grid.Row="3" Grid.Column="1" Margin="0,4" ItemsSource="{Binding Meters}"
+                                                   SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding PowerMeterProfileId}"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Field probe" Margin="0,6" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,4">
+                                            <WrapPanel>
+                                                <ComboBox Width="230" Margin="0,0,0,2" ItemsSource="{Binding Probes}"
+                                                          SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding FieldProbeProfileId}"/>
+                                                <TextBlock Text="Uncertainty budget:" VerticalAlignment="Center" Margin="12,0,4,2"
+                                                           ToolTip="The program keeps the budget with each record and prints it in the report with the calculation."/>
+                                                <ComboBox Width="260" Margin="0,0,0,2" ItemsSource="{Binding BudgetChoices}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                                                          SelectedValue="{Binding UncertaintyBudgetId}" ToolTip="{Binding BudgetTip}"/>
+                                            </WrapPanel>
+                                            <!-- the budgets are JSON files (A-7): the folder of the budgets of the lab, a copy of the example to fill in, a new read -->
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <Button Content="Open budgets folder" Margin="0,0,6,2" Command="{Binding OpenBudgetFolderCommand}"
+                                                        ToolTip="CaffeinatedData\Uncertainty: the uncertainty budgets of the lab, one JSON file for each budget"/>
+                                                <Button Content="Copy example to CaffeinatedData" Margin="0,0,6,2" Command="{Binding CopyBudgetPresetCommand}"
+                                                        ToolTip="This button copies the budget that came with the program to CaffeinatedData\Uncertainty with the same id. Put in the values from your certificates, then click Reload."/>
+                                                <Button Content="Reload" Margin="0,0,0,2" Command="{Binding ReloadBudgetsCommand}"
+                                                        ToolTip="After you edit a budget file or a method file, click this button. The program reads the files again."/>
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding BudgetStatus}" TextWrapping="Wrap" FontSize="11" Margin="0,3,0,0"
+                                                       Foreground="{DynamicResource TextDimBrush}"
+                                                       Visibility="{Binding BudgetStatus, Converter={StaticResource StringToVis}}"/>
+                                            <!-- one short line, the whole message on hover: the warning does not push the form down -->
+                                    <DockPanel Margin="0,3,0,0" ToolTip="{Binding BudgetFileProblems}" Background="Transparent"
+                                               Visibility="{Binding HasBudgetFileProblems, Converter={StaticResource BoolToVis}}">
+                                        <local:Icon DockPanel.Dock="Left" Kind="Warn" Size="12" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource WarnBrush}"/>
+                                        <TextBlock Text="{Binding BudgetFileProblems}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Amplifier" Margin="0,6" VerticalAlignment="Top"
+                                                   ToolTip="The amplifier in this path: its limits become the watchdog limits for this band"/>
+                                        <StackPanel Grid.Row="5" Grid.Column="1" Margin="0,4">
+                                            <ComboBox ItemsSource="{Binding Amplifiers}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                                                      SelectedValue="{Binding AmplifierProfileId}"/>
+                                            <TextBlock Margin="0,3,0,0" FontSize="11" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextFaintBrush}" Text="{Binding AmplifierLimitsText}"/>
+                                            <WrapPanel Margin="0,6,0,0">
+                                                <TextBlock Text="Harmonics verified" VerticalAlignment="Center" Margin="0,0,6,2"
+                                                           ToolTip="The harmonic check of this path by the lab, with its date, for the record. Caffeinated EMC cannot measure it."/>
+                                                <TextBox Width="96" Margin="0,0,6,2" Text="{Binding HarmonicsDate, UpdateSourceTrigger=LostFocus}" ToolTip="Date of the check, yyyy-MM-dd"/>
+                                                <ComboBox Width="120" Margin="0,0,6,2" ItemsSource="{Binding HarmonicsVerdicts}" SelectedItem="{Binding HarmonicsVerdict}"/>
+                                                <TextBox Width="200" Margin="0,0,6,2" Text="{Binding HarmonicsResult, UpdateSourceTrigger=LostFocus}" ToolTip="The result, for example worst −18 dBc, 2nd harmonic at 160 MHz"/>
+                                                <TextBox Width="200" Margin="0,0,6,2" Text="{Binding HarmonicsMethod, UpdateSourceTrigger=LostFocus}" ToolTip="The method: analyser and coupling, the level, the harmonics that were examined"/>
+                                                <TextBox Width="180" Margin="0,0,0,2" Text="{Binding HarmonicsEvidence, UpdateSourceTrigger=LostFocus}" ToolTip="The location of the evidence: a file or a report number"/>
+                                            </WrapPanel>
+                                            <TextBlock Margin="0,3,0,0" FontSize="11" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextFaintBrush}" Text="{Binding HarmonicsText}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Fwd / Refl channel" Margin="0,6" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                                            <TextBox Width="80" Text="{Binding ForwardChannel, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Width="80" Margin="6,0,0,0" Text="{Binding ReflectedChannel, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Text="Antenna distance" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                                            <TextBox Width="60" Text="{Binding AntennaDistance, UpdateSourceTrigger=LostFocus}"
+                                                     ToolTip="Metres. The program prints the distance for each position. The distance is part of the hash of the setup: calibrate at this distance."/>
+                                            <TextBlock Text="m" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Row="7" Grid.Column="0" Text="Fwd correction" Margin="0,6" VerticalAlignment="Center"
+                                                   ToolTip="Meter reading → power at the reference plane: coupler nominal dB + optional ripple table"/>
+                                        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                                            <TextBox Width="70" Text="{local:NumberBinding ForwardCorrectionDb}"
+                                                     ToolTip="Scalar dB (e.g. 60 for a DC6180-class coupler)"/>
+                                            <TextBlock Text="dB +" VerticalAlignment="Center" Margin="6,0"/>
+                                            <ComboBox Width="220" ItemsSource="{Binding CorrectionNames}"
+                                                      SelectedItem="{Binding ForwardCorrectionName}"
+                                                      ToolTip="Frequency-dependent correction table (empty = none)"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="8" Grid.Column="0" Text="Refl correction" Margin="0,6" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                                            <TextBox Width="70" Text="{local:NumberBinding ReflectedCorrectionDb}"/>
+                                            <TextBlock Text="dB +" VerticalAlignment="Center" Margin="6,0"/>
+                                            <ComboBox Width="220" ItemsSource="{Binding CorrectionNames}"
+                                                      SelectedItem="{Binding ReflectedCorrectionName}"/>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Row="9" Grid.Column="0" Text="Imported roles" Margin="0,6"/>
+                                        <TextBlock Grid.Row="9" Grid.Column="1" Margin="0,6" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextFaintBrush}" Text="{Binding RoleNotes}"/>
+                                        <TextBlock Grid.Row="10" Grid.Column="0" Text="Status" Margin="0,6" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Row="10" Grid.Column="1" Margin="0,6" FontWeight="SemiBold" Text="{Binding BindingStatus}"/>
+
+                                        <!-- switch-unit routing: a setup that does not give the routing of the rack gets the routing
+                                             that the last software set (the full sweep of EMC32 stops on the 1-3 GHz path) -->
+                                        <TextBlock Grid.Row="11" Grid.Column="0" Text="Signal path" Margin="0,8,0,6" VerticalAlignment="Top"
+                                                   ToolTip="The switch unit and the named paths that it must set for this band. The program applies them from top to bottom, with RF off, at the start of the run and at each band change."/>
+                                        <StackPanel Grid.Row="11" Grid.Column="1" Margin="0,6,0,4">
+                                            <ComboBox ItemsSource="{Binding SwitchUnits}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                                                      SelectedValue="{Binding SwitchUnitProfileId}"
+                                                      ToolTip="The switch unit that routes this band (leave empty for a rack that you connect manually with cables)"/>
+                                            <TextBox Margin="0,4,0,0" AcceptsReturn="True" MinHeight="64" FontFamily="Consolas" FontSize="12"
+                                                     VerticalScrollBarVisibility="Auto"
+                                                     Text="{Binding SwitchPathsText, UpdateSourceTrigger=LostFocus}"
+                                                     ToolTip="One path on each line, in the sequence in which the program sets them. Use the names from EMC32, for example SMLnew-150W1000M3."/>
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" TextWrapping="Wrap" FontFamily="Consolas"
+                                                       Text="{Binding RouteText}"/>
+                                            <TextBlock Margin="0,3,0,0" FontSize="11" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextFaintBrush}" Text="{Binding AvailableSwitchPaths}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header=" Test Templates " DataContext="{Binding TemplatesTab}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource Pane}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Test Templates" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <WrapPanel DockPanel.Dock="Bottom" Margin="8">
+                                    <Button Content="New" local:Glyph.Kind="Plus" Command="{Binding NewCommand}" Margin="0,0,6,4"
+                                            ToolTip="A blank template (AM 80 % 1 kHz, no bands)"/>
+                                    <Button Content="New from a standard" local:Glyph.Kind="Plus" local:Glyph.Trail="ChevronDown" Margin="0,0,6,4" Click="NewFromStandard_Click"
+                                            ToolTip="The bands, levels and signals of a standard. The new template starts as review-required and unbound.">
+                                        <Button.ContextMenu>
+                                            <ContextMenu ItemsSource="{Binding Presets}">
+                                                <ContextMenu.ItemContainerStyle>
+                                                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                        <Setter Property="Header" Value="{Binding Title}"/>
+                                                        <Setter Property="ToolTip" Value="{Binding Description}"/>
+                                                        <Setter Property="Command" Value="{Binding DataContext.NewFromPresetCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        <Setter Property="CommandParameter" Value="{Binding}"/>
+                                                    </Style>
+                                                </ContextMenu.ItemContainerStyle>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                    <Button Content="Delete" Command="{Binding DeleteCommand}" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                                <Grid>
+                                <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Selected}"
+                                         BorderThickness="0" Margin="4" DisplayMemberPath="Name"/>
+                                <TextBlock Style="{StaticResource EmptyHint}"
+                                           Visibility="{Binding Templates.Count, Converter={StaticResource ZeroToVis}}">
+                                    <Run Text="No test templates yet." FontWeight="SemiBold" Foreground="{DynamicResource TextDimBrush}"/><LineBreak/>
+                                    <Run Text="Click ＋ New. Then set the field, the dwell and the band segments."/>
+                                </TextBlock>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource Pane}" DataContext="{Binding Edit}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                                    <TextBlock Text="Template Properties — bind each segment to a setup + cal table" Style="{StaticResource PaneTitle}"/>
+                                </Border>
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,8"
+                                            HorizontalAlignment="Right">
+                                    <Button Content="Discard changes" Margin="0,0,8,0"
+                                            ToolTip="This button sets the form back to the saved version. Runs and readiness use the saved version until you save."
+                                            Command="{Binding DataContext.DiscardCommand,
+                                                RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                            Visibility="{Binding DataContext.IsDirty,
+                                                RelativeSource={RelativeSource AncestorType=TabItem},
+                                                Converter={StaticResource BoolToVis}}"/>
+                                    <Button Content="Clear review flag"
+                                            Command="{Binding DataContext.ClearReviewCommand,
+                                                RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                            Margin="0,0,8,0"/>
+                                    <Button Content="Save template" Style="{StaticResource PrimaryButton}" ToolTip="Save (Ctrl+S)"
+                                            Command="{Binding DataContext.SaveCommand,
+                                                RelativeSource={RelativeSource AncestorType=TabItem}}"/>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource WarnBrush}"
+                                           Text="{Binding DataContext.DirtyText,
+                                               RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                           Visibility="{Binding DataContext.IsDirty,
+                                               RelativeSource={RelativeSource AncestorType=TabItem},
+                                               Converter={StaticResource BoolToVis}}"/>
+                                <!-- the result of the last save (A-5): this line shows it, with no dialog to close; the next edit clears it -->
+                                <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,0" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource GoodBrush}"
+                                           Text="{Binding DataContext.SaveNote,
+                                               RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                           Visibility="{Binding DataContext.HasSaveNote,
+                                               RelativeSource={RelativeSource AncestorType=TabItem},
+                                               Converter={StaticResource BoolToVis}}"/>
+                                <Grid>
+                                <TextBlock Style="{StaticResource EmptyHint}" Visibility="{Binding Converter={StaticResource NullToVis}}">
+                                    <Run Text="Nothing selected." FontWeight="SemiBold" Foreground="{DynamicResource TextDimBrush}"/><LineBreak/>
+                                    <Run Text="Select a template, or click ＋ New."/>
+                                </TextBlock>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Converter={StaticResource NotNullToVis}}">
+                                    <StackPanel Margin="14,10" IsEnabled="{Binding Converter={StaticResource NotNull}}">
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" Margin="0,6" VerticalAlignment="Center"/>
+                                            <TextBox   Grid.Row="0" Grid.Column="1" Margin="0,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Margin="0,6" VerticalAlignment="Top"><TextBlock Text="Standard" ToolTip="The standard as the report prints it. If you type IEC 61000-4-3 or ISO 11452 here, Caffeinated EMC makes their dwell and step rules mandatory. If you type a lab procedure, these rules do not apply."/><local:Hint Text="{Binding StandardText}"/></StackPanel>
+                                            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,4">
+                                                <TextBox Text="{Binding Standard, UpdateSourceTrigger=PropertyChanged}"/>
+                                                <TextBlock Text="Source — standard, edition, clause (printed in the report)" FontSize="11"
+                                                           Foreground="{DynamicResource TextDimBrush}" Margin="0,2,0,2"/>
+                                                <TextBox Text="{Binding Source, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" AcceptsReturn="True"
+                                                         MinHeight="22" MaxHeight="80" VerticalScrollBarVisibility="Auto"
+                                                         ToolTip="The source of the levels, frequencies and signals of this template. A reviewer can then compare them with the text."/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Target field (V/m)" Margin="0,6" VerticalAlignment="Center"/>
+                                            <TextBox   Grid.Row="2" Grid.Column="1" Margin="0,4" Text="{local:NumberBinding TargetValue}"/>
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Dwell (s)" Margin="0,6" VerticalAlignment="Center"/>
+                                            <TextBox   Grid.Row="3" Grid.Column="1" Margin="0,4" Text="{local:NumberBinding DwellSeconds}"/>
+                                            <StackPanel Grid.Row="4" Grid.Column="0" Orientation="Horizontal" Margin="0,6" VerticalAlignment="Top"><TextBlock Text="Modulation" ToolTip="The test signal during each dwell. The program always does a check of the forward power with CW first, at the calibrated level."/><local:Hint Text="{Binding ModText}"/></StackPanel>
+                                            <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,4">
+                                                <WrapPanel>
+                                                    <ComboBox Width="64" ItemsSource="{Binding ModKinds}" SelectedItem="{Binding ModKind}" Margin="0,0,12,2"
+                                                              ToolTip="For PM, the profile of the generator must have the quirk pulseModulator=true. For FM, it must have the quirk fmModulator=true."/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2" Visibility="{Binding ModIsAm, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="Depth %" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                        <TextBox Width="60" Text="{local:NumberBinding ModDepth}"/>
+                                                        <TextBlock Text="Rate Hz" VerticalAlignment="Center" Margin="12,0,4,0"/>
+                                                        <TextBox Width="70" Text="{local:NumberBinding ModRate}"/>
+                                                        <CheckBox Content="Peak-conserving (ISO 11452-1)" IsChecked="{Binding ModPeakConserving}" VerticalAlignment="Center" Margin="14,0,0,0"
+                                                                  ToolTip="On: the program expects the cal at the test level, and the carrier is 5.1 dB below it in the dwell. Off: the program expects the cal at 1.8 × the test level."/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2" Visibility="{Binding ModIsPulse, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="On µs" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                        <TextBox Width="80" Text="{local:NumberBinding ModPulseOnUs, UpdateSourceTrigger=LostFocus, Format=G7}"
+                                                                 ToolTip="On-time, µs"/>
+                                                        <TextBlock Text="Period µs" VerticalAlignment="Center" Margin="12,0,4,0"/>
+                                                        <TextBox Width="80" Text="{local:NumberBinding ModPulsePeriodUs, UpdateSourceTrigger=LostFocus, Format=G7}"
+                                                                 ToolTip="Period, µs"/>
+                                                        <TextBlock Text="or  Rate Hz" VerticalAlignment="Center" Margin="14,0,4,0"/>
+                                                        <TextBox Width="70" Text="{local:NumberBinding ModPulseRateHz, UpdateSourceTrigger=LostFocus, Format=G6}"
+                                                                 ToolTip="Rate, Hz (sets the period)"/>
+                                                        <TextBlock Text="Duty %" VerticalAlignment="Center" Margin="12,0,4,0"/>
+                                                        <TextBox Width="55" Text="{local:NumberBinding ModPulseDutyPercent, UpdateSourceTrigger=LostFocus, Format=G5}"
+                                                                 ToolTip="Duty, % (sets the on-time)"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2" Visibility="{Binding ModIsFm, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="Deviation ± Hz" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                        <TextBox Width="70" Text="{local:NumberBinding ModDeviation}"
+                                                                 ToolTip="Peak deviation, Hz"/>
+                                                        <TextBlock Text="Rate Hz" VerticalAlignment="Center" Margin="12,0,4,0"/>
+                                                        <TextBox Width="70" Text="{local:NumberBinding ModRate}"
+                                                                 ToolTip="Rate, Hz"/>
+                                                    </StackPanel>
+                                                </WrapPanel>
+                                                <!-- the test signal as an oscilloscope would show it; the text is in the tooltip -->
+                                                <local:ModulationPictureControl Width="220" Height="44" HorizontalAlignment="Left" Margin="0,4,0,0" ToolTip="{Binding ModText}"
+                                                                                Kind="{Binding ModKind}" Depth="{Binding ModDepth}" Rate="{Binding ModRate}" PeakConserving="{Binding ModPeakConserving}"
+                                                                                PulseOnUs="{Binding ModPulseOnUs}" PulsePeriodUs="{Binding ModPulsePeriodUs}" DeviationHz="{Binding ModDeviation}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Threshold search" Margin="0,6" VerticalAlignment="Center"
+                                                       ToolTip="When the EUT fails, the program decreases the level in steps until the EUT recovers. Then it records the susceptibility threshold."/>
+                                            <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                                                <CheckBox Content="On EUT failure" IsChecked="{Binding ThresholdSearchEnabled}"
+                                                          VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                <TextBlock Text="Step dB" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                <TextBox Width="55" Text="{local:NumberBinding ThresholdStepDb}"/>
+                                                <TextBlock Text="Floor dB" VerticalAlignment="Center" Margin="12,0,4,0"/>
+                                                <TextBox Width="55" Text="{local:NumberBinding ThresholdFloorDb}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Positions" Margin="0,6" VerticalAlignment="Top"
+                                                       ToolTip="One position on each line. Each position gets an operator prompt and its own pass. A position that ends in '/ H' uses the H cal table of the segment."/>
+                                            <TextBox   Grid.Row="6" Grid.Column="1" Margin="0,4" Height="46" AcceptsReturn="True"
+                                                       VerticalScrollBarVisibility="Auto" Text="{Binding PositionsText, UpdateSourceTrigger=LostFocus}"/>
+                                            <!-- tight by default, adjustable on purpose: Caffeinated EMC itself never makes these wider -->
+                                            <StackPanel Grid.Row="7" Grid.Column="0" Orientation="Horizontal" Margin="0,6" VerticalAlignment="Top"><TextBlock Text="Safety margins" ToolTip="The dB margins that apply to this test. A wider margin is a decision that you make: the readiness card shows it, and the program records it in the session."/><local:Hint Text="{Binding MarginsText}"/></StackPanel>
+                                            <StackPanel Grid.Row="7" Grid.Column="1" Margin="0,4">
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Trip at +" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                    <TextBox Width="55" Text="{local:NumberBinding OverExpectationTripDb}"
+                                                             ToolTip="If the forward power is this many dB ABOVE the cal expectation, the program switches RF off (default 3.0)."/>
+                                                    <TextBlock Text="dB over expectation" VerticalAlignment="Center" Margin="4,0,14,0"/>
+                                                    <TextBlock Text="Halt at −" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                    <TextBox Width="55" Text="{local:NumberBinding UnderExpectationHaltDb}"
+                                                             ToolTip="If the forward power is this many dB BELOW the cal expectation, the EUT does not get the field. The program switches RF off and stops the run. It does not record a pass without a field (default 6.0)."/>
+                                                    <TextBlock Text="dB under" VerticalAlignment="Center" Margin="4,0,14,0"/>
+                                                    <TextBlock Text="Degraded beyond ±" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                    <TextBox Width="55" Text="{local:NumberBinding ForwardToleranceDb}"
+                                                             ToolTip="If the forward power of a point is farther than this from the expectation, the program marks the point Degraded (default 1.0)."/>
+                                                    <TextBlock Text="dB" VerticalAlignment="Center" Margin="4,0,14,0"/>
+                                                    <Button Content="Reset to tight defaults" Padding="8,1" Margin="0,2" Click="ResetMargins_Click"/>
+                                                </WrapPanel>
+                                                <!-- the margins as a band around the expectation; the text is in the tooltip -->
+                                                <local:MarginBandControl Height="64" MaxWidth="520" HorizontalAlignment="Left" Margin="0,4,0,0" ToolTip="{Binding MarginsText}"
+                                                                         TripDb="{Binding OverExpectationTripDb}" HaltDb="{Binding UnderExpectationHaltDb}" ToleranceDb="{Binding ForwardToleranceDb}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="8" Grid.Column="0" Orientation="Horizontal" Margin="0,6" VerticalAlignment="Top"><TextBlock Text="Level setting" ToolTip="The method that sets the level at each frequency during the test"/><local:Hint Text="{Binding LevellingText}"/></StackPanel>
+                                            <StackPanel Grid.Row="8" Grid.Column="1" Margin="0,4">
+                                                <ComboBox Width="300" HorizontalAlignment="Left" ItemsSource="{Binding LevellingChoices}" SelectedItem="{Binding LevellingChoice}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Status" Margin="0,6" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Row="9" Grid.Column="1" Margin="0,6" FontWeight="SemiBold" Text="{Binding ReviewText}"/>
+                                        </Grid>
+
+                                        <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,6"/>
+                                        <DockPanel Margin="0,2,0,4">
+                                            <TextBlock Text="BAND SEGMENTS" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                                            <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="Add segment" local:Glyph.Kind="Plus"
+                                                    Command="{Binding AddSegmentCommand}"/>
+                                        </DockPanel>
+
+                                        <ItemsControl ItemsSource="{Binding Segments}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1"
+                                                            CornerRadius="4" Padding="8" Margin="0,4"
+                                                            Background="{DynamicResource PanelBrush}">
+                                                        <DockPanel><Button DockPanel.Dock="Right" VerticalAlignment="Top" local:Glyph.Kind="Close" FontSize="10" Padding="6,1" Margin="6,0,0,0" ToolTip="Remove this segment" AutomationProperties.Name="Remove segment"
+                                                        Command="{Binding DataContext.RemoveSegmentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                            </Grid.RowDefinitions>
+
+                                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" Margin="0,3,10,3" VerticalAlignment="Center"/>
+                                                            <TextBox   Grid.Row="0" Grid.Column="1" Margin="0,2" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Frequencies" Margin="0,3,10,3" VerticalAlignment="Top"
+                                                                       ToolTip="Log %, linear MHz, or a spot list"/>
+                                                            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,2">
+                                                                <WrapPanel>
+                                                                    <ComboBox Width="170" ItemsSource="{Binding SteppingChoices}" SelectedItem="{Binding SteppingChoice}" Margin="0,0,10,2"/>
+                                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2" Visibility="{Binding IsRange, Converter={StaticResource BoolToVis}}">
+                                                                        <TextBox Width="80" Text="{local:NumberBinding StartMHz, UpdateSourceTrigger=LostFocus}" ToolTip="Start, MHz"/>
+                                                                        <TextBlock Text="–" VerticalAlignment="Center" Margin="6,0"/>
+                                                                        <TextBox Width="80" Text="{local:NumberBinding StopMHz, UpdateSourceTrigger=LostFocus}" ToolTip="Stop, MHz"/>
+                                                                        <TextBlock Text="MHz, step" VerticalAlignment="Center" Margin="6,0,4,0"/>
+                                                                        <TextBox Width="55" Text="{local:NumberBinding StepPercent, UpdateSourceTrigger=LostFocus}" ToolTip="Step, % of the previous frequency"
+                                                                                 Visibility="{Binding IsLog, Converter={StaticResource BoolToVis}}"/>
+                                                                        <TextBox Width="55" Text="{local:NumberBinding StepMHz, UpdateSourceTrigger=LostFocus}" ToolTip="Step, MHz"
+                                                                                 Visibility="{Binding IsLinear, Converter={StaticResource BoolToVis}}"/>
+                                                                    </StackPanel>
+                                                                    <ComboBox Width="150" Margin="10,0,0,2" ItemsSource="{Binding PolarisationChoices}" SelectedItem="{Binding PolarisationChoice}"
+                                                                              ToolTip="The positions of the template at which this band runs. A position that ends in '/ H' is horizontal."/>
+                                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                                                        <TextBlock Text="Level:" VerticalAlignment="Center" Margin="14,0,4,0"/>
+                                                                        <TextBox Width="60" Text="{Binding LevelText, UpdateSourceTrigger=LostFocus}"
+                                                                                 ToolTip="The level of this band only; blank = the target of the template"/>
+                                                                    </StackPanel>
+                                                                </WrapPanel>
+                                                                <TextBox Text="{Binding SpotListText, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" Margin="0,2,0,2"
+                                                                         Visibility="{Binding IsList, Converter={StaticResource BoolToVis}}"
+                                                                         ToolTip="Type the frequencies in MHz, with a comma or a space between them. Each frequency must have a cal point (Calibrate → spot list)."/>
+                                                                <TextBlock Text="{Binding FrequenciesText}" FontSize="11" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource TextFaintBrush}"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Hardware setup" Margin="0,3,10,3" VerticalAlignment="Center"/>
+                                                            <ComboBox  Grid.Row="2" Grid.Column="1" Margin="0,2" ItemsSource="{Binding Setups}"
+                                                                       SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding HardwareSetupId}"/>
+                                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Cal table" Margin="0,3,10,3" VerticalAlignment="Center"/>
+                                                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,2">
+                                                                <ComboBox Width="220" ItemsSource="{Binding Cals}"
+                                                                          SelectedValuePath="Name" DisplayMemberPath="Name" SelectedValue="{Binding CalTableName}"
+                                                                          ToolTip="Vertical polarization (and both, if no H table is set)"/>
+                                                                <TextBlock Text="H:" VerticalAlignment="Center" Margin="8,0,4,0"
+                                                                           ToolTip="Optional horizontal-polarization cal. The program uses it for positions that end in / H."/>
+                                                                <ComboBox Width="200" ItemsSource="{Binding CalNamesOptional}"
+                                                                          SelectedItem="{Binding CalTableNameH}"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Modulation" Margin="0,3,10,3" VerticalAlignment="Center"
+                                                                       ToolTip="The signal of this band only"/>
+                                                            <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,2">
+                                                                <ComboBox Width="300" HorizontalAlignment="Left" ItemsSource="{Binding ModulationChoices}" SelectedItem="{Binding ModulationChoice}"
+                                                                          ToolTip="Template's = the setting above. The others give this band its own signal."/>
+                                                                <TextBlock Text="{Binding ModulationText}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"
+                                                                           Foreground="{DynamicResource TextFaintBrush}"/>
+                                                            </StackPanel>
+                                                        </Grid></DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Margin="0,2,0,4" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFaintBrush}"
+                                                   Visibility="{Binding Segments.Count, Converter={StaticResource ZeroToVis}}"
+                                                   Text="No band segments yet. Click ＋ Add segment." ToolTip="There are no band segments. Click ＋ Add segment. Then bind the segment to a hardware setup and to a calibration table that was made through that setup."/>
+
+                                        <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,6"/>
+                                        <DockPanel Margin="0,2,0,4">
+                                            <TextBlock Text="EUT MONITOR CHANNELS" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                                            <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="Add channel" local:Glyph.Kind="Plus"
+                                                    Command="{Binding AddMonitorCommand}"/>
+                                        </DockPanel>
+
+                                        <ItemsControl ItemsSource="{Binding Monitors}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1"
+                                                            CornerRadius="4" Padding="8" Margin="0,4"
+                                                            Background="{DynamicResource PanelBrush}">
+                                                        <StackPanel>
+                                                            <DockPanel>
+                                                                <Button DockPanel.Dock="Right" local:Glyph.Kind="Close" FontSize="10" Padding="6,1"
+                                                                        Command="{Binding RemoveCommand}" ToolTip="Remove this channel"/>
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBox Width="140" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                    <ComboBox Width="80" Margin="8,0,0,0" ItemsSource="{Binding TypeOptions}"
+                                                                              SelectedItem="{Binding Type}"/>
+                                                                    <ComboBox Width="90" Margin="8,0,0,0" ItemsSource="{Binding PolicyOptions}"
+                                                                              SelectedItem="{Binding Policy}"
+                                                                              ToolTip="LogOnly = observation · FailPoint = an EUT failure fails the point"/>
+                                                                    <TextBox Width="130" Margin="8,0,0,0"
+                                                                             Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}"
+                                                                             ToolTip="{Binding TargetHint}"/>
+                                                                    <TextBlock Text="port" VerticalAlignment="Center" Margin="8,0,3,0"
+                                                                               Visibility="{Binding IsTcp, Converter={StaticResource BoolToVis}}"/>
+                                                                    <TextBox Width="50" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
+                                                                             Visibility="{Binding IsTcp, Converter={StaticResource BoolToVis}}"/>
+                                                                    <TextBlock Text="timeout ms" VerticalAlignment="Center" Margin="8,0,3,0"/>
+                                                                    <TextBox Width="55" Text="{Binding TimeoutMs, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
+                                                                        Visibility="{Binding IsSerial, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock Text="baud" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                                                                <TextBox Width="60" Text="{Binding BaudRate, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                <TextBlock Text="poll" VerticalAlignment="Center" Margin="10,0,3,0"/>
+                                                                <TextBox Width="90" Text="{Binding PollCommand, UpdateSourceTrigger=PropertyChanged}"
+                                                                         ToolTip="Optional: the program sends it at each dwell. The reply must match 'expect'. Empty = passive watch."/>
+                                                                <TextBlock Text="expect" VerticalAlignment="Center" Margin="10,0,3,0"/>
+                                                                <TextBox Width="110" Text="{Binding ExpectPattern, UpdateSourceTrigger=PropertyChanged}"
+                                                                         ToolTip="A regex that a good reply line or heartbeat line matches"/>
+                                                                <TextBlock Text="error" VerticalAlignment="Center" Margin="10,0,3,0"/>
+                                                                <TextBox Width="110" Text="{Binding ErrorPattern, UpdateSourceTrigger=PropertyChanged}"
+                                                                         ToolTip="A regex that identifies a fault line (e.g. ERR|FAULT|reboot)"/>
+                                                                <TextBlock Text="silence ms" VerticalAlignment="Center" Margin="10,0,3,0"/>
+                                                                <TextBox Width="60" Text="{Binding SilenceTimeoutMs, UpdateSourceTrigger=PropertyChanged}"
+                                                                         ToolTip="No traffic for this time = Fail (0 = silence is permitted)"/>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Margin="0,2,0,4" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFaintBrush}"
+                                                   Visibility="{Binding Monitors.Count, Converter={StaticResource ZeroToVis}}"
+                                                   Text="No EUT monitor channels yet (optional). Click ＋ Add channel." ToolTip="There are no EUT monitor channels. They are optional. A channel that you add with ＋ Add channel monitors the EUT during the sweep (a camera region drawn in Rehearse, a serial line, a LED state). It marks the points where the EUT fails."/>
+
+                                        <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,6"/>
+                                        <TextBlock Text="REPORTS AT CLOSE" Style="{StaticResource Caption}" Margin="0,2,0,4"
+                                                   ToolTip="The program always writes the report of the record itself (with everything). It also writes these reports, to CaffeinatedData\Reports. You make their report templates in Settings → Reports of the launcher."/>
+                                        <ItemsControl ItemsSource="{Binding ReportPicks.Rows}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox Content="{Binding Label}" IsChecked="{Binding IsOn}" ToolTip="{Binding ToolTip}" Margin="0,0,14,4" AutomationProperties.Name="{Binding Name}"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Margin="0,2,0,4" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFaintBrush}"
+                                                   Visibility="{Binding ReportPicks.HasAny, Converter={StaticResource InverseBoolToVis}}"
+                                                   Text="No report templates yet. Make them in Settings → Reports." ToolTip="There are no report templates. Settings → Reports of the launcher makes them (it starts with a full report and a results report)."/>
+                                    </StackPanel>
+                                </ScrollViewer>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+            </TabControl>
+
+            <!-- ══ Caffeinated EMC Guide — deterministic getting-started assistant ══ -->
+            <Border Grid.Column="2" Width="340" MaxHeight="440"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Background="{DynamicResource ContentBrush}"
+                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5"
+                    CornerRadius="8" Panel.ZIndex="100"
+                    Visibility="{Binding Guide.ShowCard, Converter={StaticResource BoolToVis}}">
+                <!-- on the editor tabs: it is above their Save bar (A-5) -->
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Margin" Value="0,0,6,10"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Guide.OnEditorTab}" Value="True">
+                                <Setter Property="Margin" Value="0,0,6,96"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.25" Color="#1F2A38"/>
+                </Border.Effect>
+                <DockPanel Margin="12,10">
+                    <DockPanel DockPanel.Dock="Top">
+                        <Image Source="caffeinated-icon.png" Width="34" Height="34" DockPanel.Dock="Left"
+                               VerticalAlignment="Top" Margin="0,0,10,0"/>
+                        <Button DockPanel.Dock="Right" local:Glyph.Kind="Close" VerticalAlignment="Top"
+                                FontSize="11" Padding="6,1" BorderThickness="0"
+                                Background="Transparent" Command="{Binding Guide.DismissCommand}"
+                                AutomationProperties.Name="Dismiss the guide"
+                                ToolTip="Dismiss (open again from Help → Getting Started)"/>
+                        <Button DockPanel.Dock="Right" local:Glyph.Kind="{Binding Guide.FoldGlyph}" VerticalAlignment="Top"
+                                FontSize="14" Padding="6,0" BorderThickness="0" Margin="0,0,2,0"
+                                Background="Transparent" Command="{Binding Guide.FoldCommand}"
+                                AutomationProperties.Name="Fold or open the guide"
+                                ToolTip="{Binding Guide.FoldToolTip}"/>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Guide.Headline}" FontWeight="SemiBold" FontSize="14"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBlock Text="{Binding Guide.Subhead}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Foreground="{DynamicResource TextDimBrush}"
+                                       Visibility="{Binding Guide.ShowBody, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="44,6,0,0" Padding="6,1"
+                            Content="{Binding Guide.StepsToggleText}" local:Glyph.Trail="{Binding Guide.StepsToggleGlyph}" Command="{Binding Guide.ToggleStepsCommand}"
+                            Visibility="{Binding Guide.ShowStepsToggle, Converter={StaticResource BoolToVis}}"/>
+
+                    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource LineSoftBrush}"
+                            BorderThickness="0,1,0,0" Margin="0,10,0,6"
+                            Visibility="{Binding Guide.ShowSteps, Converter={StaticResource BoolToVis}}"/>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding Guide.ShowSteps, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl ItemsSource="{Binding Guide.Steps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="20"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <local:Icon Grid.Column="0" Kind="{Binding Marker}" Size="12" HorizontalAlignment="Left"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center"
+                                                   TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Actionable}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <Button Grid.Column="2" Content="Go →" Padding="8,1" Margin="6,0,0,0"
+                                                Command="{Binding GoCommand}"
+                                                Visibility="{Binding Actionable, Converter={StaticResource BoolToVis}}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

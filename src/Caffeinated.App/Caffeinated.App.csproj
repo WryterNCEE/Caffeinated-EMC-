@@ -1,0 +1,50 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Caffeinated.Core\Caffeinated.Core.csproj" />
+    <ProjectReference Include="..\Caffeinated.Data\Caffeinated.Data.csproj" />
+    <ProjectReference Include="..\Caffeinated.Drivers\Caffeinated.Drivers.csproj" />
+    <ProjectReference Include="..\Caffeinated.Engine\Caffeinated.Engine.csproj" />
+    <ProjectReference Include="..\Caffeinated.Video\Caffeinated.Video.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- CS9057: OpenCvSharp's bundled analyzer targets a newer Roslyn — harmless -->
+    <NoWarn>$(NoWarn);CS9057</NoWarn>
+    <AssemblyName>caffeinated</AssemblyName>
+    <!-- version comes from Directory.Build.props (single source, all assemblies) -->
+    <ApplicationIcon>..\..\assets\caffeinated-icon.ico</ApplicationIcon>
+    <!-- per-monitor DPI awareness v2 (roadmap A-9) -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Window/taskbar icon uses the PNG (WPF's runtime decoder handles PNG cleanly;
+         the multi-frame .ico is kept only as the exe shell icon via ApplicationIcon). -->
+    <Resource Include="..\..\assets\caffeinated-icon.png" Link="caffeinated-icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <PackageReference Include="OpenCvSharp4.WpfExtensions" Version="4.13.0.20260627" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- device packs: instrument personalities as shipped data (fresh-system bootstrap) -->
+    <Content Include="..\..\packs\*.pack.json" Link="packs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- calibration methods: the standards' field-calibration procedures as shipped presets -->
+    <Content Include="..\..\calmethods\*.calmethod.json" Link="calmethods\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- uncertainty budgets: the example a lab copies and fills with its own certificate figures -->
+    <Content Include="..\..\uncertainty\*.uncertainty.json" Link="uncertainty\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- scope of accreditation: an example the lab copies to CaffeinatedData\scope.json and fills in from its certificate -->
+    <Content Include="..\..\scope\*.scope.json" Link="scope\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- emissions templates: worked examples the Emissions window offers beside the lab's own -->
+    <Content Include="..\..\emissions\*.emissions.json" Link="emissions\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

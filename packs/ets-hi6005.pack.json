@@ -1,0 +1,19 @@
+{
+  "Schema": 1,
+  "Name": "ETS-Lindgren HI-6005 (E-field, via caffeinated-probe bridge)",
+  "Description": "Isotropic E-field probe. Caffeinated EMC reaches it through the caffeinated-probe bridge (ETSProbe.dll -> SCPI over TCP), because the ETS SDK is 32-bit and caffeinated.exe is 64-bit. Run caffeinated-probe on the bench, then set this profile's transport to tcp://localhost:<port> (the port you gave caffeinated-probe, default 10001).",
+  "Match": ["HI-6005", "HI 6005", "ETS-Lindgren"],
+  "Class": "FieldProbe",
+  "Model": "ETS-Lindgren HI-6005",
+  "Quirks": {
+    "settleMs": "200",
+    "fieldReadCommand": "READ?"
+  },
+  "VerifyAtBench": [
+    "TRANSPORT: run 'caffeinated-probe COM<n> <port>' on the bench, then set this profile's transport to tcp://localhost:<port>.",
+    "NO HARDWARE YET: 'caffeinated-probe --sim <port>' serves a steady demo field so you can bind this profile and confirm a level reads back before the real probe is on the bench.",
+    "READ? returns the combined field in V/m; the bridge triggers a synchronous all-axis read.",
+    "spec: 10 kHz - 6 GHz, up to 600 V/m (from the EMC32 Device List).",
+    "the probe's frequency-correction tables imported from EMC32 (HI6005 X/Y/Z) apply as antenna-factor-style corrections if you use them."
+  ]
+}

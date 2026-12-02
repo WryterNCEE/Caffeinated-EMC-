@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "caffeinated.core": {
+        "type": "Project"
+      },
+      "caffeinated.data": {
+        "type": "Project",
+        "dependencies": {
+          "Caffeinated.Core": "[0.2.0, )"
+        }
+      }
+    },
+    "net8.0/win-x64": {}
+  }
+}

@@ -1,0 +1,98 @@
+<UserControl x:Class="Caffeinated.App.StationBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App">
+    <!-- The right end of the toolbars of the tool windows, identical in each: who does the test, on which station,
+         the way to the other windows, and below that what is live on the radiated side. DataContext is the MainViewModel
+         in each window. -->
+    <UserControl.Resources>
+        <!-- a live-test row: plain when idle, amber during a run, red when the operator must look at something -->
+        <Style x:Key="LiveRow" TargetType="Border">
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="run">
+                    <Setter Property="Background" Value="{DynamicResource WarnSoftBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="crit">
+                    <Setter Property="Background" Value="{DynamicResource CritSoftBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource CritBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Cell" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="Side" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}"/>
+        </Style>
+        <Style x:Key="Dim" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
+            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel VerticalAlignment="Center">
+        <!-- who and where, and the other windows -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <TextBlock Text="Operator:" VerticalAlignment="Center" Margin="0,0,4,0"
+                       Foreground="{DynamicResource TextDimBrush}"/>
+            <ComboBox Width="118" VerticalAlignment="Center" IsEditable="True" ItemsSource="{Binding Run.Operators}" AutomationProperties.Name="Operator"
+                      Text="{Binding Run.Operator, UpdateSourceTrigger=LostFocus}"
+                      ToolTip="The person who does the test. The record gives this name. The list comes from File → Settings. You can also type a name. The operator is the same in every window."/>
+            <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource TextDimBrush}"
+                       ToolTip="The bench that this PC controls, with the name that the records give it (File → Settings → Station).">
+                <Run Text="Station:"/>
+                <Run Text="{Binding StationId, Mode=OneWay}" FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextBrush}"/>
+            </TextBlock>
+            <!-- the station of this PC has no name yet: one click to name it, so that each record does not say "unconfigured" -->
+            <TextBlock VerticalAlignment="Center" Margin="6,0,0,0" Visibility="{Binding StationUnnamed, Converter={StaticResource BoolToVis}}">
+                <Hyperlink Click="NameStation_Click" Foreground="{DynamicResource AccentBrush}"
+                           ToolTip="Give a name to the bench or room that this PC controls. The program keeps the name in File → Settings → Station. Every record gives this name.">name it…</Hyperlink>
+            </TextBlock>
+        </StackPanel>
+        <!-- the other tool windows, one click each — on their own line, so that a 1366-wide toolbar does not wrap; and the button back to the launcher -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
+            <Button x:Name="HomeButton" local:Glyph.Kind="Home" MinWidth="30" VerticalAlignment="Center" Margin="0,0,6,0" Click="Home_Click" AutomationProperties.Name="Launcher"
+                    ToolTip="The launcher"/>
+            <Button x:Name="SwitchButton" VerticalAlignment="Center" Click="Switch_Click" local:Glyph.Trail="Launch"/>
+            <Button x:Name="SwitchButton2" VerticalAlignment="Center" Margin="6,0,0,0" Click="Switch2_Click" Visibility="Collapsed" local:Glyph.Trail="Launch"/>
+        </StackPanel>
+
+        <!-- radiated: its RF KILL is in this row while RF can be on, so that it is one click away from each window -->
+        <Border Style="{StaticResource LiveRow}" Tag="{Binding Live.RfState}"
+                Visibility="{Binding Live.RfShown, Converter={StaticResource BoolToVis}}"
+                ToolTip="The radiated side: the run, survey, linearity check or calibration in progress, or the end state of the last one.">
+            <Grid Height="24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="30"/>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="RF" Style="{StaticResource Side}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Live.RfTest}" Style="{StaticResource Cell}"
+                           ToolTip="{Binding Live.RfTest}"/>
+                <ProgressBar Grid.Column="2" Height="8" Margin="6,0,0,0" Minimum="0" Maximum="1"
+                             Value="{Binding Live.RfFraction, Mode=OneWay}"/>
+                <TextBlock Grid.Column="3" Text="{Binding Live.RfProgress}" Style="{StaticResource Cell}"/>
+                <TextBlock Grid.Column="4" Text="{Binding Live.RfWho}" Style="{StaticResource Dim}"
+                           ToolTip="{Binding Live.RfWho}"/>
+                <Button Grid.Column="5" Content="RF KILL" local:Glyph.Kind="Bolt" Style="{StaticResource DangerButton}" Command="{Binding Run.KillCommand}"
+                        Margin="6,1,2,1" Padding="6,0" FontSize="11"
+                        Visibility="{Binding Live.RfLive, Converter={StaticResource BoolToVis}}"
+                        ToolTip="This is the same RF KILL as the RF KILL on the radiated toolbar."/>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

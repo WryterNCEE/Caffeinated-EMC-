@@ -1,0 +1,455 @@
+<Window x:Class="Caffeinated.App.ConductedWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App"
+        Title="Caffeinated EMC — Conducted emissions (preliminary)" Icon="caffeinated-icon.png"
+        Height="760" Width="1320" MinHeight="520" MinWidth="960"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ChromeBrush}"
+        FontFamily="Segoe UI" FontSize="12"
+        Foreground="{DynamicResource TextBrush}">
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RunCommand}"/>
+        <KeyBinding Key="F5" Modifiers="Shift" Command="{Binding StopCommand}"/>
+    </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="Help" Executed="Help_Executed"/>
+    </Window.CommandBindings>
+
+    <DockPanel>
+
+        <!-- ══ Toolbar: the receiver ══ -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource ToolbarBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+            <DockPanel Margin="10,6">
+                <local:StationBar x:Name="StationBar" DockPanel.Dock="Right" Margin="14,0,0,0"
+                                  SwitchText="Radiated" SwitchClick="Radiated_Click"
+                                  SwitchToolTip="Opens the radiated immunity window"
+                                  Switch2Text="Emissions" Switch2Click="Emissions_Click"
+                                  Switch2ToolTip="Opens the radiated emissions window (preliminary)"/>
+                <WrapPanel Orientation="Horizontal">
+                    <TextBlock Text="Receiver:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextDimBrush}"/>
+                    <ComboBox Width="170" VerticalAlignment="Center" IsEnabled="{Binding IsIdle}"
+                              ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}"
+                              AutomationProperties.Name="Receiver"
+                              ToolTip="Simulated: a rehearsal. The program does not connect to real equipment. You cannot change the receiver during a run."/>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsSimulated, Converter={StaticResource InverseBoolToVis}}">
+                        <TextBlock Text="Address:" VerticalAlignment="Center" Margin="12,0,4,0" Foreground="{DynamicResource TextDimBrush}"/>
+                        <TextBox Width="300" VerticalAlignment="Center" IsEnabled="{Binding IsIdle}"
+                                 Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Receiver address"
+                                 ToolTip="Use visa://TCPIP0::&lt;ip&gt;::inst0::INSTR on the LAN, or tcp://&lt;ip&gt;:5025 for a raw socket. If you type only an IP address, the program uses it as the LAN VISA address. NI MAX, or the MXE's System &gt; I/O Config, shows the address."/>
+                    </StackPanel>
+                    <Button Content="Check receiver" local:Glyph.Kind="Search" Margin="10,0,0,0" Command="{Binding CheckCommand}" VerticalAlignment="Center"
+                            ToolTip="Reads the receiver's identity, mode, options (the time domain scan), unit, scan table and final detector. Read-only: the program changes nothing on the receiver."/>
+                    <CheckBox Content="Prompt for each line in a rehearsal" IsChecked="{Binding PromptInRehearsal}" Margin="14,0,0,0" VerticalAlignment="Center"
+                              Visibility="{Binding IsSimulated, Converter={StaticResource BoolToVis}}"
+                              ToolTip="On: before each line, the rehearsal tells you to switch the LISN, the same as a real run. Off: the simulation continues automatically."/>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ══ Status bar ══ -->
+        <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextDimBrush}">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StoreSummary}" TextWrapping="Wrap"
+                           ToolTip="The tables that Import TDK… imported into CaffeinatedData: the LISN's factor, the limiter's and cable's losses (.clf), the limit lines (.lim). The equipment register is CaffeinatedData\Equipment\signal-paths.json."/>
+            </StatusBarItem>
+        </StatusBar>
+
+        <!-- ══ the two always-on notes, as badges ══ -->
+        <WrapPanel DockPanel.Dock="Top" Margin="10,6,10,0">
+            <Border Padding="8,2" Margin="0,0,8,0" CornerRadius="3" BorderThickness="1"
+                    Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}"
+                    ToolTip="Not validated and not on the accreditation scope. The lab's conducted-emissions suite stays the tool for test reports until the lab compares a run from this window with the suite on the bench. Nothing in a conducted run radiates. The plan protects the receiver input.">
+                <TextBlock Foreground="{DynamicResource WarnBrush}" FontSize="11" FontWeight="SemiBold" Text="PRELIMINARY"/>
+            </Border>
+            <Border Padding="8,2" CornerRadius="3" BorderThickness="1"
+                    Background="{DynamicResource VirtualSoftBrush}" BorderBrush="{DynamicResource VirtualBrush}"
+                    Visibility="{Binding IsSimulated, Converter={StaticResource BoolToVis}}"
+                    ToolTip="The program does not connect to a real receiver. A rehearsal simulates a switching supply's harmonics on the mains line. The record of the rehearsal says REHEARSAL.">
+                <TextBlock Foreground="{DynamicResource VirtualBrush}" FontSize="11" FontWeight="SemiBold" Text="SIMULATED — the record says REHEARSAL"/>
+            </Border>
+        </WrapPanel>
+
+        <!-- ══ Banner ══ -->
+        <Border DockPanel.Dock="Top" Margin="10,6,10,0" Padding="12,5" CornerRadius="3" BorderThickness="1">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Severity}" Value="good">
+                            <Setter Property="Background" Value="{DynamicResource GoodSoftBrush}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Severity}" Value="warn">
+                            <Setter Property="Background" Value="{DynamicResource WarnSoftBrush}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Severity}" Value="crit">
+                            <Setter Property="Background" Value="{DynamicResource CritSoftBrush}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource CritBrush}"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Summary}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HelpText="Status"/>
+        </Border>
+
+        <!-- ══ Run strip ══ -->
+        <Border DockPanel.Dock="Top" Margin="10,6,10,0" Padding="10,6" CornerRadius="3" BorderThickness="1"
+                Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Content="Run" local:Glyph.Kind="Play" Style="{StaticResource PrimaryButton}" Width="96" Command="{Binding RunCommand}"
+                            ToolTip="F5. The run does one line at a time: you switch the LISN at the prompt, then the run does the prescan and the finals at markers. A real run asks you before it starts."/>
+                    <Button Content="Stop" local:Glyph.Kind="Stop" Margin="6,0,14,0" Command="{Binding StopCommand}"
+                            ToolTip="Ctrl+C or Shift+F5. The program tells the receiver to stop, and the run stops. The program keeps the record, with the mark ABORTED."/>
+                </StackPanel>
+                <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Edit" MinWidth="64" Margin="8,0,0,0" Command="{Binding EditTemplateCommand}" AutomationProperties.Name="Edit…"
+                                    ToolTip="Opens the selected template in the editor. For an example, you edit a copy. The program saves the copy in CaffeinatedData\Templates with its own name."/>
+                            <Button Content="Duplicate" Margin="6,0,0,0" Command="{Binding DuplicateTemplateCommand}" AutomationProperties.Name="Duplicate template"
+                                    ToolTip="Opens a copy of the selected template in the editor. The program saves the copy with a new name."/>
+                            <Button Content="New" MinWidth="56" Margin="6,0,0,0" Click="New_Click" AutomationProperties.Name="New…"
+                                    ToolTip="Makes a new conducted template from one of the presets: FCC 15.207 Class A or B with the lab's limit lines by name, or the two CISPR ranges, for which you must name the lines.">
+                                <Button.ContextMenu>
+                                    <ContextMenu x:Name="NewMenu" ItemsSource="{Binding Presets}">
+                                        <ContextMenu.ItemContainerStyle>
+                                            <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                <Setter Property="Header" Value="{Binding Title}"/>
+                                                <Setter Property="ToolTip" Value="{Binding Description}"/>
+                                                <Setter Property="Command" Value="{Binding DataContext.NewTemplateCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                <Setter Property="CommandParameter" Value="{Binding Id}"/>
+                                            </Style>
+                                        </ContextMenu.ItemContainerStyle>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                            <Border Width="1" Height="20" Margin="12,0" Background="{DynamicResource LineBrush}"/>
+                            <Button local:Glyph.Kind="Refresh" MinWidth="34" Command="{Binding ReloadCommand}" AutomationProperties.Name="Reload"
+                                    ToolTip="Reads the templates, factors, limit lines and records from CaffeinatedData again"/>
+                            <Button Content="Templates folder" Margin="6,0,0,0" Command="{Binding OpenTemplatesFolderCommand}" AutomationProperties.Name="Templates folder"
+                                    ToolTip="Opens CaffeinatedData\Templates, the folder that contains the lab's *.conducted.json templates"/>
+                            <Button Content="Import TDK…" Margin="6,0,0,0" Command="{Binding ImportCommand}"
+                                    ToolTip="Imports TDK Emissions Lab tables from a folder: the LISN, limiter and cable loss files (.clf) and the limit lines (.lim). The import replaces nothing in CaffeinatedData."/>
+                        </StackPanel>
+                        <Button DockPanel.Dock="Left" Content="Test details…" Margin="0,0,10,0" Click="TestDetails_Click" IsEnabled="{Binding IsIdle}" VerticalAlignment="Center"
+                                ToolTip="The data about the test: job, EUT, operating mode, supply. These are the same details as in the other windows. A run copies them into its record."/>
+                        <TextBlock Text="Template" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextDimBrush}"/>
+                        <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" IsEnabled="{Binding IsIdle}" Width="560"
+                                  VerticalAlignment="Center" AutomationProperties.Name="Template" HorizontalAlignment="Left" Padding="8,4"
+                                  ToolTip="The list shows the lab's own conducted templates (CaffeinatedData\Templates) first, then the presets supplied with the program. If you use Edit on a preset, the program saves a copy as one of the lab's own templates.">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,1" MaxWidth="520">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Left" CornerRadius="8" Padding="6,0" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                    Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                                                    Visibility="{Binding IsExample, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="example" FontSize="10" Foreground="{DynamicResource TextBrush}"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="10.5" Foreground="{DynamicResource TextDimBrush}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding TemplateChips}" Margin="0,2,0,0" AutomationProperties.Name="Template summary">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="10" Padding="9,2" Margin="0,6,6,0" BorderThickness="1" ToolTip="{Binding Tip}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource ContentBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Tone}" Value="accent">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Tone}" Value="good">
+                                                    <Setter Property="Background" Value="{DynamicResource GoodSoftBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Tone}" Value="warn">
+                                                    <Setter Property="Background" Value="{DynamicResource WarnSoftBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Tone}" Value="crit">
+                                                    <Setter Property="Background" Value="{DynamicResource CritSoftBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource CritBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding Text}" FontSize="11.5" Foreground="{DynamicResource TextBrush}"/>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DockPanel Margin="0,6,0,0">
+                        <TextBlock x:Name="DetailsText" DockPanel.Dock="Right" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="520" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}"/>
+                        <ProgressBar DockPanel.Dock="Left" Width="180" Height="8" Minimum="0" Maximum="1"
+                                     Value="{Binding RunFraction, Mode=OneWay}" VerticalAlignment="Center" ToolTip="The part of the run's lines that is complete"/>
+                        <TextBlock Text="{Binding RunText}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding RunText}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4,0,0" Visibility="{Binding LastRecord, Converter={StaticResource StringToVis}}">
+                        <Button DockPanel.Dock="Left" Content="Report" Padding="8,1" Margin="0,0,6,0" Command="{Binding OpenLastReportCommand}" ToolTip="Opens the report of the last run in this window"/>
+                        <Button DockPanel.Dock="Left" Content="Record folder" Padding="8,1" Margin="0,0,6,0" Command="{Binding OpenLastFolderCommand}" ToolTip="Opens the record folder of the last run in this window"/>
+                        <Button DockPanel.Dock="Left" Content="Report…" Padding="8,1" Margin="0,0,10,0" Command="{Binding ReportCommand}" AutomationProperties.Name="Report with options"
+                                ToolTip="Makes a report from one of the lab's report templates. The program writes it to CaffeinatedData\Reports."/>
+                        <TextBlock Text="{Binding LastRecord}" FontSize="11" FontFamily="Consolas" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextDimBrush}"/>
+                    </DockPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ══ Workspace ══ -->
+        <Grid Margin="10,8,10,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380" MinWidth="280"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*" MinWidth="420"/>
+            </Grid.ColumnDefinitions>
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+            <!-- the plan and the receiver -->
+            <Border Grid.Column="0" Style="{StaticResource Pane}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource PaneCaption}">
+                        <TextBlock Text="Plan" Style="{StaticResource PaneTitle}"/>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Background="{DynamicResource ContentBrush}">
+                        <StackPanel Margin="10,8">
+                            <ItemsControl ItemsSource="{Binding PlanProblemLines}" ItemTemplate="{StaticResource IssueLine}" Margin="0,0,0,4"/>
+                            <!-- the warnings sit with the problems: one group at the top of the plan, each one line, the whole message on hover -->
+                            <TextBlock Text="Warnings" FontWeight="SemiBold" Margin="0,2,0,2" Foreground="{DynamicResource TextDimBrush}"
+                                       Visibility="{Binding PlanWarnings.Count, Converter={StaticResource NonZeroToVis}}"/>
+                            <ItemsControl ItemsSource="{Binding PlanWarningLines}" ItemTemplate="{StaticResource IssueLine}"/>
+                            <ItemsControl ItemsSource="{Binding PlanRanges}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <!-- the drawing of what corrects the reading: LISN → limiter → cable → receiver; hover on a box to see its table -->
+                            <ItemsControl ItemsSource="{Binding Chains}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <local:CorrectionChainControl Nodes="{Binding Nodes}" Caption="{Binding Caption}" Height="74" Margin="0,0,0,6"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="Tables" FontWeight="SemiBold" Margin="0,8,0,4" Foreground="{DynamicResource TextDimBrush}"/>
+                            <ItemsControl ItemsSource="{Binding Tables}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,6" ToolTip="{Binding Source}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="18"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <local:Icon x:Name="Mark" Kind="Check" Size="13" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource GoodBrush}"/>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                                <TextBlock FontSize="11" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap">
+                                                    <Run Text="{Binding Use, Mode=OneWay}"/> · <Run Text="{Binding Status, Mode=OneWay}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Found}" Value="False">
+                                                <Setter TargetName="Mark" Property="Kind" Value="Cross"/>
+                                                <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource CritBrush}"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="Receiver" FontWeight="SemiBold" Margin="0,12,0,4" Foreground="{DynamicResource TextDimBrush}"/>
+                            <TextBlock Text="{Binding ReceiverSummary}" TextWrapping="Wrap" Foreground="{DynamicResource TextFaintBrush}" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding ReceiverFacts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Key}" Foreground="{DynamicResource TextDimBrush}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- the lines, the finals, the log, the records -->
+            <DockPanel Grid.Column="2">
+                <!-- the pause of the run: switch the LISN. It is a bar, not a dialog. -->
+                <Border DockPanel.Dock="Top" Margin="0,0,0,6" Padding="12,8" CornerRadius="4" BorderThickness="1"
+                        Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}"
+                        Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button Content="Stop" local:Glyph.Kind="Stop" Margin="0,0,8,0" Command="{Binding StopCommand}" ToolTip="Stops the run now. The program keeps the record, with the mark ABORTED."/>
+                            <Button Content="Scan" Style="{StaticResource PrimaryButton}" MinWidth="100" IsDefault="True"
+                                    Command="{Binding PauseContinueCommand}" AutomationProperties.Name="Continue the run" ToolTip="The Enter key does the same"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding PauseTitle}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" AutomationProperties.HelpText="Pause title"/>
+                            <TextBlock Text="{Binding PauseText}" TextWrapping="Wrap" FontSize="11.5" Margin="0,3,0,0" Foreground="{DynamicResource TextDimBrush}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <TabControl Background="Transparent" BorderThickness="0" Padding="0,4,0,0" x:Name="Tabs">
+                    <TabItem Header=" Chart (live) ">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0" Margin="0,0,0,6" Visibility="{Binding Lines.Count, Converter={StaticResource NonZeroToVis}}">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <CheckBox Content="average trace" IsChecked="{Binding ShowAverage, ElementName=Chart}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                              ToolTip="Shows the average detector's trace together with the peak detector's trace"/>
+                                </StackPanel>
+                                <TextBlock Text="Line:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextDimBrush}"/>
+                                <ComboBox ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" DisplayMemberPath="Line" MinWidth="90" HorizontalAlignment="Left"
+                                          AutomationProperties.Name="Line shown" ToolTip="The line that the chart shows. During a run, the chart shows each line when the run scans it."/>
+                                <TextBlock Text="ⓘ" Cursor="Help" VerticalAlignment="Center" Margin="10,0,8,0" FontSize="13" Foreground="{DynamicResource TextDimBrush}" AutomationProperties.Name="Chart help"
+                                           ToolTip="peak trace and average trace · the quasi-peak limit is a solid line, the average limit is a dashed line · ○ peaks selected for finals · ▲ quasi-peak final, □ average final (green under its limit, red over) · put the pointer on the chart to see the levels at a frequency"/>
+                            </DockPanel>
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                                <local:ConductedChartControl x:Name="Chart" Scan="{Binding SelectedLine}" Finals="{Binding ChartFinals}" MinHeight="100"/>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+                    <TabItem Header=" Finals ">
+                        <DockPanel>
+                            <ListView ItemsSource="{Binding Finals}" FontSize="11.5" Background="Transparent" x:Name="FinalsList" Margin="0,6,0,0"
+                                      ToolTip="Shows each final when the run measures it: the detector's reading at the receiver, the factors for that frequency, and the corrected level compared with its limit">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="Line" Width="46" DisplayMemberBinding="{Binding Line}"/>
+                                        <GridViewColumn Header="Range" Width="120" DisplayMemberBinding="{Binding Range}"/>
+                                        <GridViewColumn Header="MHz" Width="90" DisplayMemberBinding="{Binding Hz, Converter={StaticResource MhzText}}"/>
+                                        <GridViewColumn Header="Detector" Width="100" DisplayMemberBinding="{Binding DetectorName}"/>
+                                        <GridViewColumn Header="Reading dBµV" Width="95" DisplayMemberBinding="{Binding ReadingDbuv, StringFormat=F2}"/>
+                                        <GridViewColumn Header="Factors dB" Width="80" DisplayMemberBinding="{Binding FactorsDb, StringFormat=F2}"/>
+                                        <GridViewColumn Header="Level dBµV" Width="80" DisplayMemberBinding="{Binding CorrectedDb, StringFormat=F2}"/>
+                                        <GridViewColumn Header="Limit" Width="70" DisplayMemberBinding="{Binding LimitDb, StringFormat=F2}"/>
+                                        <GridViewColumn Header="Margin dB" Width="80">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock x:Name="M" Text="{Binding MarginDb, StringFormat=F2}"/>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Pass}" Value="False">
+                                                            <Setter TargetName="M" Property="Foreground" Value="{DynamicResource CritBrush}"/>
+                                                            <Setter TargetName="M" Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="Verdict" Width="76">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock x:Name="V" Text="{Binding Verdict}" ToolTip="{Binding NotesText}"/>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Verdict}" Value="FAIL">
+                                                            <Setter TargetName="V" Property="Foreground" Value="{DynamicResource CritBrush}"/>
+                                                            <Setter TargetName="V" Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Verdict}" Value="not judged">
+                                                            <Setter TargetName="V" Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Verdict}" Value="PASS">
+                                                            <Setter TargetName="V" Property="Foreground" Value="{DynamicResource GoodBrush}"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="Notes" Width="260">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding NotesText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NotesText}"/>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="Limit line" Width="240" DisplayMemberBinding="{Binding LimitName}"/>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header=" Log (live) ">
+                        <Grid>
+                            <TextBlock Text="The run log shows here." ToolTip="Receiver set-up and read-back, each line's scan, the peaks, every final measurement, stops and errors"
+                                       Margin="12,10" TextWrapping="Wrap" Foreground="{DynamicResource TextFaintBrush}" VerticalAlignment="Top"
+                                       Visibility="{Binding LogLines.Count, Converter={StaticResource ZeroToVis}}"/>
+                            <ListBox ItemsSource="{Binding LogLines}" FontFamily="Consolas" FontSize="11.5" x:Name="LogList" SelectionMode="Extended"
+                                     Background="Transparent" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource LineBrush}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                     ToolTip="Ctrl+C copies the selected lines. Right-click to copy or save the full log."/>
+                        </Grid>
+                    </TabItem>
+                    <TabItem Header=" Records ">
+                        <Grid>
+                            <TextBlock Text="No conducted emissions records yet." ToolTip="The list shows each conducted record in CaffeinatedData\Results\Conducted. A record contains conducted.json, a CSV for each line with the two traces, finals.csv, report.html and a manifest. The name of a rehearsal includes REHEARSAL."
+                                       Margin="12,10" TextWrapping="Wrap" Foreground="{DynamicResource TextFaintBrush}" VerticalAlignment="Top"
+                                       Visibility="{Binding Records.Count, Converter={StaticResource ZeroToVis}}"/>
+                            <ListBox ItemsSource="{Binding Records}" FontSize="11.5" Background="Transparent" x:Name="RecordsList" BorderThickness="0" Margin="4"
+                                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="RecordsList_DoubleClick"
+                                     PreviewMouseRightButtonDown="RecordsList_PreviewMouseRightButtonDown"
+                                     ToolTip="Double-click a record to open its report. Click ⋯ (or right-click) for a report with options, a note and the folder.">
+                                <ListBox.Resources>
+                                    <ContextMenu x:Key="RecordMenu">
+                                        <MenuItem Header="Report" Click="RecordReport_Click" ToolTip="Opens the newest report (the amended report, if the record has notes)"/>
+                                        <MenuItem Header="Report…" Click="RecordReportWith_Click" ToolTip="Makes a report from one of the lab's report templates. The program writes it to CaffeinatedData\Reports."/>
+                                        <MenuItem Header="Note…" Click="RecordNote_Click" ToolTip="Adds a signed note. The program writes an amended report. The record stays as it was at close."/>
+                                        <MenuItem Header="Folder" Click="RecordFolder_Click" ToolTip="The record folder: conducted.json, a CSV per line, finals.csv, the report and the manifest"/>
+                                    </ContextMenu>
+                                </ListBox.Resources>
+                                <ListBox.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Report" Click="RecordReport_Click"/>
+                                        <MenuItem Header="Report…" Click="RecordReportWith_Click"/>
+                                        <MenuItem Header="Note…" Click="RecordNote_Click"/>
+                                        <MenuItem Header="Folder" Click="RecordFolder_Click"/>
+                                    </ContextMenu>
+                                </ListBox.ContextMenu>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" local:Glyph.Kind="More" Padding="6,0" Margin="8,0,0,0" Click="More_Click"
+                                                    ContextMenu="{StaticResource RecordMenu}" AutomationProperties.Name="Record actions"
+                                                    ToolTip="Report · Report… · Note… · Folder"/>
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RecordLineTemplate}"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -1,0 +1,143 @@
+# Caffeinated EMC CI — unit/virtual tier (design-plan §12.6) + tagged releases (§14).
+# Everything here runs against the virtual bench: no hardware, no VISA, no secrets.
+# The bench-smoke tier (caffeinated-selftest) is deliberately NOT in CI — it needs the real rack.
+name: ci
+
+on:
+  push:
+    branches: [master, main, staging]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# one run per branch or pull request at a time: a newer push supersedes the older run. A release
+# tag is never cancelled — its run is the release (roadmap T-7)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build-test:
+    # WPF requires Windows. The repository variable CI_RUNNER moves this job to a self-hosted
+    # runner; unset, it runs on GitHub's image. The release job never moves.
+    runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      # the exact package graph the lock files record: a package that changed underneath fails here
+      - name: Restore (locked)
+        run: dotnet restore Caffeinated.sln --locked-mode
+
+      - name: Build
+        run: dotnet build Caffeinated.sln -c Release --nologo --no-restore
+
+      - name: Test (virtual-driver tier)
+        run: dotnet test Caffeinated.sln -c Release --no-build --nologo --logger trx --results-directory TestResults/invariant
+
+      # the same suite with a decimal comma: a record, hash or report that changes with the
+      # bench PC's region settings fails here (roadmap R-4)
+      - name: Test (virtual-driver tier, de-DE)
+        env:
+          CAFFEINATED_TEST_CULTURE: de-DE
+        run: dotnet test Caffeinated.sln -c Release --no-build --nologo --logger trx --results-directory TestResults/de-DE
+
+      # the bench tools (probe bridges, the rack mapper): .NET Framework programs built with the
+      # compiler Windows ships, as on the bench PC — built here so a change that breaks one shows
+      - name: Build the bench tools
+        shell: cmd
+        run: |
+          rem at the repository root here, under tools\ in the public repository (build\export-public.ps1)
+          for %%d in (caffeinated-probe lsprobe probecheck chaincheck hardware-mapper) do (
+            if exist tools\%%d\build.cmd (call tools\%%d\build.cmd || exit /b 1) else (call %%d\build.cmd || exit /b 1)
+          )
+
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/
+          retention-days: 30
+
+  # A vX.Y.Z tag becomes a GitHub Release carrying ONE set of artifacts (roadmap T-1): the portable
+  # zip and its SHA-256 (the 17025 software-identity artifact, §14, and exactly what the in-app
+  # updater installs), the validation record run from THAT published build, and the test results.
+  # The lab files these — never a zip built on a desk, whose hash would differ.
+  release:
+    needs: build-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      # the tag must equal the version sessions will stamp — a v0.3.0 release whose
+      # builds say 0.3.0-dev would break software identification
+      - name: Tag matches Directory.Build.props
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $ver = [string]$props.Project.PropertyGroup.InformationalVersion
+          $tagVer = $env:TAG.TrimStart('v')
+          if ($ver.Trim() -ne $tagVer) { throw "Tag '$env:TAG' does not match InformationalVersion '$ver' in Directory.Build.props" }
+          "VERSION=$tagVer" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Restore (locked)
+        run: dotnet restore Caffeinated.sln --locked-mode
+
+      - name: Test, results kept for the release
+        shell: pwsh
+        run: |
+          dotnet test Caffeinated.sln -c Release --nologo --no-restore --logger trx --results-directory publish/test-results/invariant
+          if ($LASTEXITCODE -ne 0) { throw "tests failed - no release" }
+          $env:CAFFEINATED_TEST_CULTURE = 'de-DE'
+          dotnet test Caffeinated.sln -c Release --no-build --nologo --logger trx --results-directory publish/test-results/de-DE
+          if ($LASTEXITCODE -ne 0) { throw "tests failed under de-DE - no release" }
+          Compress-Archive -Path publish/test-results/* -DestinationPath "publish/CaffeinatedEMC-$($env:VERSION)-test-results.zip"
+
+      - name: Publish portable build (zip + sha256)
+        shell: pwsh
+        run: ./build/publish.ps1 -Zip
+
+      # the validation record from the published exe itself, against a scratch data folder (never the
+      # published one): every check must pass, "release build: yes" included, or there is no release
+      - name: Validation record from the published build
+        shell: pwsh
+        run: |
+          $env:CAFFEINATED_DATA = Join-Path $env:RUNNER_TEMP 'caffeinated-validate-data'
+          & "publish/CaffeinatedEMC-$($env:VERSION)/caffeinated-selftest.exe" --validate publish/validation
+          if ($LASTEXITCODE -ne 0) { throw "the validation record has failures - no release" }
+          $record = Get-ChildItem publish/validation -Filter 'validation-*.txt' | Select-Object -First 1
+          Copy-Item $record.FullName "publish/CaffeinatedEMC-$($env:VERSION)-validation.txt"
+
+      - name: Release notes from CHANGELOG
+        shell: pwsh
+        run: ./build/release-notes.ps1 -Version $env:VERSION -Out publish/release-notes.md
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ghArgs = @('release', 'create', $env:TAG,
+                      "publish/CaffeinatedEMC-$($env:VERSION).zip", "publish/CaffeinatedEMC-$($env:VERSION).zip.sha256",
+                      "publish/CaffeinatedEMC-$($env:VERSION)-validation.txt", "publish/CaffeinatedEMC-$($env:VERSION)-test-results.zip",
+                      '--title', "Caffeinated EMC $($env:VERSION)", '--notes-file', 'publish/release-notes.md')
+          if ($env:VERSION.Contains('-')) { $ghArgs += '--prerelease' }
+          gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }

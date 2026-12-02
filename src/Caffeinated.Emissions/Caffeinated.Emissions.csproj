@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Caffeinated.Core\Caffeinated.Core.csproj" />
+    <ProjectReference Include="..\Caffeinated.Data\Caffeinated.Data.csproj" />
+    <ProjectReference Include="..\Caffeinated.Drivers\Caffeinated.Drivers.csproj" />
+    <ProjectReference Include="..\Caffeinated.Engine\Caffeinated.Engine.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>caffeinated-emissions</AssemblyName>
+    <!-- version comes from Directory.Build.props -->
+  </PropertyGroup>
+
+  <!-- the shipped example templates ride beside the exe -->
+  <ItemGroup>
+    <Content Include="..\..\emissions\*.emissions.json" Link="emissions\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

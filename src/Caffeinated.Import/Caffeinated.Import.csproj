@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Caffeinated.Core\Caffeinated.Core.csproj" />
+    <ProjectReference Include="..\Caffeinated.Data\Caffeinated.Data.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>caffeinated-import</AssemblyName>
+    <!-- version comes from Directory.Build.props -->
+  </PropertyGroup>
+
+</Project>

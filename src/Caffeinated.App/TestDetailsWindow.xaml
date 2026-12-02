@@ -1,0 +1,76 @@
+<Window x:Class="Caffeinated.App.TestDetailsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Caffeinated.App"
+        Title="Test details" Width="1020" SizeToContent="Height" MaxHeight="900" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextBrush}">
+    <DockPanel Margin="18,14">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="{DynamicResource TextDimBrush}"
+                   Text="The program copies these details into each record until you change them." ToolTip="The program copies these details into each record from now until you change them here (the same EUT usually runs several templates)."/>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancel" Width="80" Margin="0,0,8,0" IsCancel="True"/>
+            <Button Content="OK" Width="80" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="Ok_Click"/>
+        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
+                <TextBlock Text="Setup photos" VerticalAlignment="Center"/>
+                <local:Hint Text="The cabling and the equipment positions. The program copies the photos into the record when the record closes." VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0">
+                <Button Content="Add photos…" Click="AddPhotos_Click" Margin="0,0,0,6"/>
+                <Button Content="Remove" Click="RemovePhoto_Click"/>
+            </StackPanel>
+            <ListBox x:Name="Photos" Height="70"/>
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="24"/>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- what, for whom, against what -->
+                <TextBlock Grid.Row="0" Text="Job / test plan" VerticalAlignment="Center" Margin="0,6"/>
+                <TextBox   Grid.Row="0" Grid.Column="1" x:Name="Job" Margin="0,4" ToolTip="The lab's job number or the customer's test plan reference"/>
+                <TextBlock Grid.Row="1" Text="EUT (name, model)" VerticalAlignment="Center" Margin="0,6"/>
+                <TextBox   Grid.Row="1" Grid.Column="1" x:Name="Eut" Margin="0,4"/>
+                <TextBlock Grid.Row="2" Text="EUT serial number" VerticalAlignment="Center" Margin="0,6"/>
+                <TextBox   Grid.Row="2" Grid.Column="1" x:Name="Serial" Margin="0,4"/>
+                <TextBlock Grid.Row="3" Text="Operating mode" VerticalAlignment="Center" Margin="0,6"/>
+                <TextBox   Grid.Row="3" Grid.Column="1" x:Name="Mode" Margin="0,4" ToolTip="How the EUT operates during the test: mode, software, load"/>
+                <TextBlock Grid.Row="4" Text="EUT supply" VerticalAlignment="Center" Margin="0,6"/>
+                <TextBox   Grid.Row="4" Grid.Column="1" x:Name="Supply" Margin="0,4" ToolTip="The supply during the test, for example 13.5 V DC or 230 V 50 Hz"/>
+                <TextBlock Grid.Row="5" Text="Performance criterion" VerticalAlignment="Center" Margin="0,6"/>
+                <TextBox   Grid.Row="5" Grid.Column="1" x:Name="Criterion" Margin="0,4" ToolTip="The criterion of the generic, product or product-family standard, for example criterion A of EN 55035"/>
+                <TextBlock Grid.Row="6" Text="Performance level" VerticalAlignment="Center" Margin="0,6"/>
+                <TextBox   Grid.Row="6" Grid.Column="1" x:Name="Level" Margin="0,4" ToolTip="The performance level that the manufacturer, requestor or purchaser defined"/>
+                <TextBlock Grid.Row="7" Text="Chamber / site" VerticalAlignment="Center" Margin="0,6"/>
+                <TextBox   Grid.Row="7" Grid.Column="1" x:Name="Chamber" Margin="0,4"/>
+
+                <!-- how it was set up -->
+                <TextBlock Grid.Row="0" Grid.Column="3" Text="Associated equipment" VerticalAlignment="Top" Margin="0,6"/>
+                <TextBox   Grid.Row="0" Grid.Column="4" x:Name="Ae" Margin="0,4" ToolTip="The equipment that the EUT needed, with its identification: brand, type, serial"/>
+                <TextBlock Grid.Row="1" Grid.Column="3" Text="EUT monitoring" VerticalAlignment="Top" Margin="0,6"/>
+                <TextBox   Grid.Row="1" Grid.Column="4" x:Name="Monitoring" Margin="0,4" ToolTip="How the EUT was monitored: camera, a bus logger, a measured output (ISO 11452-1 6.1)"/>
+                <TextBlock Grid.Row="2" Grid.Column="3" Text="EUT placement" VerticalAlignment="Top" Margin="0,6"/>
+                <TextBox   Grid.Row="2" Grid.Column="4" Grid.RowSpan="2" x:Name="Placement" Margin="0,4" Height="56" TextWrapping="Wrap" AcceptsReturn="True"
+                           VerticalScrollBarVisibility="Auto" ToolTip="Position and orientation relative to the uniform field area, and grounding"/>
+                <TextBlock Grid.Row="4" Grid.Column="3" Text="Special conditions" VerticalAlignment="Top" Margin="0,6"/>
+                <TextBox   Grid.Row="4" Grid.Column="4" Grid.RowSpan="2" x:Name="Conditions" Margin="0,4" Height="56" TextWrapping="Wrap" AcceptsReturn="True"
+                           VerticalScrollBarVisibility="Auto" ToolTip="Conditions that are necessary to do the test or to comply: cable length and type, shielding, grounding, operating conditions"/>
+                <TextBlock Grid.Row="6" Grid.Column="3" Text="Deviations" VerticalAlignment="Top" Margin="0,6"/>
+                <TextBox   Grid.Row="6" Grid.Column="4" Grid.RowSpan="2" x:Name="Deviations" Margin="0,4" Height="56" TextWrapping="Wrap" AcceptsReturn="True"
+                           VerticalScrollBarVisibility="Auto" ToolTip="Deviations from the standard, or changes from the standard test. Empty: none stated. Caffeinated EMC adds the deviations that it finds."/>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

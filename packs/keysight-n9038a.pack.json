@@ -1,0 +1,19 @@
+{
+  "Schema": 1,
+  "Name": "Keysight N9038A MXE EMI receiver",
+  "Description": "Read-only so far (Caffeinated.Drivers.Keysight.MxeReceiver): Caffeinated EMC reads the mode, amplitude unit, scan table 1, final detector 1 and the marker, and never changes a setting - so this pack carries no init commands, and the driver refuses a profile that has any. The lab reaches the MXE over the LAN (TCPIP::<ip>::INSTR). Queries come from TDK Emissions Lab's traffic to this receiver (NI I/O Trace, 2020) and their query forms; see docs/emissions-tdk-import.md.",
+  "Match": ["N9038A"],
+  "Class": "EmiReceiver",
+  "Model": "Keysight N9038A MXE",
+  "Quirks": {
+    "settleMs": "0",
+    "timeoutMs": "5000"
+  },
+  "VerifyAtBench": [
+    "query forms never seen answered by this unit: :SENSE:FSCAN:SCAN1:START? / STOP?, :SENSE:FSCAN:FINAL:DETECTOR1? and :DWELL?, :CALC:FSCAN:MARKER:X?, :UNIT:POWER?",
+    "an FSCAN query in SA mode: the twin rejects it with -113 - confirm the real error",
+    "the transport: VXI-11 (TCPIP0::<ip>::inst0::INSTR) as the lab's radio tool uses, or a raw socket (tcp://<ip>:5025)",
+    "the scan (MxeScanner): that :TRACe:FSCan:DATA TRACE1,<one value per point> is accepted in the Frequency Scan measurement, and whether *OPC? after :INITiate2:IMMediate waits for the whole scan (the run log shows any re-fetch)",
+    "Input/Output > Corrections on this MXE: whether TDK runs leave Apply Corrections on, and which sets this firmware has (5-8 are asked without the bus ladder)"
+  ]
+}

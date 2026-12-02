@@ -1,0 +1,40 @@
+# ── Caffeinated EMC public repo .gitignore ──────────────────────────────
+
+# Build outputs (dotnet build, build/publish.ps1, the bench tools' build.cmd)
+bin/
+obj/
+*.user
+*.pdb
+publish/
+*.zip
+*.exe
+*.exe.config
+
+# Runtime data — Caffeinated EMC never writes inside its source tree by design; this is the
+# backstop. Real bench configurations and results NEVER belong here.
+CaffeinatedData/
+Results/
+caffeinated-crash.log
+rackmap_*.txt
+chaincheck_*.txt
+probecheck_*.txt
+lsprobe_*.txt
+
+# Session evidence
+*.webm
+*.mp4
+*.avi
+
+# Third-party program data (for example a commercial EMC package's install or data
+# folders copied for importer work): never committed. The importer is code that reads
+# formats, not their files.
+Execute/
+EMC32-data/
+EMC32*Dump*/
+
+# IDE / OS
+.vs/
+.idea/
+.claude/
+Thumbs.db
+Desktop.ini

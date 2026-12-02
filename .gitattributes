@@ -1,0 +1,4 @@
+# shell scripts: LF whatever the Windows checkout's autocrlf says
+*.sh text eol=lf
+# so do systemd units
+*.service text eol=lf

@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- CS9057: OpenCvSharp's bundled analyzer targets a newer Roslyn — harmless -->
+    <NoWarn>$(NoWarn);CS9057</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+    <!-- xunit 2.x pulls NETStandard.Library 1.6.1, and with it System.Net.Http 4.3.0 and
+         System.Text.RegularExpressions 4.3.0, both with published advisories (GHSA-7jgj-8wvc-jh57,
+         GHSA-cmhx-cq75-c4mj). Test projects only, never shipped, and .NET 8 uses its own copies at run
+         time — pinned to the patched versions all the same, so an audit of the solution comes back clean. -->
+    <PackageReference Include="System.Net.Http" Version="4.3.4" />
+    <PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- the shipped data the tests read, copied beside the test binaries: no path climbs out of bin\ (roadmap T-5) -->
+  <ItemGroup>
+    <Content Include="..\..\packs\*.pack.json" Link="packs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\calmethods\*.calmethod.json" Link="calmethods\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\uncertainty\*.uncertainty.json" Link="uncertainty\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\scope\*.scope.json" Link="scope\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Caffeinated.Core\Caffeinated.Core.csproj" />
+    <ProjectReference Include="..\..\src\Caffeinated.Data\Caffeinated.Data.csproj" />
+    <ProjectReference Include="..\..\src\Caffeinated.Drivers\Caffeinated.Drivers.csproj" />
+    <ProjectReference Include="..\..\src\Caffeinated.Engine\Caffeinated.Engine.csproj" />
+    <ProjectReference Include="..\..\src\Caffeinated.SelfTest\Caffeinated.SelfTest.csproj" />
+    <ProjectReference Include="..\..\src\Caffeinated.Video\Caffeinated.Video.csproj" />
+  </ItemGroup>
+
+</Project>

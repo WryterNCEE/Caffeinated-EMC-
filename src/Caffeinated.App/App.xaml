@@ -1,0 +1,199 @@
+<Application x:Class="Caffeinated.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Caffeinated.App"
+             ShutdownMode="OnMainWindowClose">
+    <!-- the main window is the front door (HomeWindow): when it closes, Caffeinated EMC closes; when a tool window closes, the program comes back to the front door -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- index 0 is the token set; ThemeManager swaps it (Tokens.Dark / Tokens.Light) -->
+                <ResourceDictionary Source="Themes/Tokens.Dark.xaml"/>
+                <ResourceDictionary Source="Themes/Controls.xaml"/>
+                <ResourceDictionary Source="Themes/Glyphs.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <local:NotNullConverter x:Key="NotNull"/>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+            <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis"/>
+            <local:NullToVisibilityConverter x:Key="NullToVis"/>
+            <local:NotNullToVisibilityConverter x:Key="NotNullToVis"/>
+            <local:ZeroToVisibilityConverter x:Key="ZeroToVis"/>
+            <local:NonZeroToVisibilityConverter x:Key="NonZeroToVis"/>
+            <local:HzToMhzTextConverter x:Key="MhzText"/>
+            <local:StringToVisibilityConverter x:Key="StringToVis"/>
+
+            <!-- one record in any list (UX audit 2026-10-27 §6): kind glyph · the EUT or template name · the date, the
+                 verdict as a dot with its word in the tooltip, the ID of the record in the tooltip of the row (and in
+                 the detail pane). The Review tab and Emissions ▸ Records draw the same line. -->
+            <DataTemplate x:Key="RecordLineTemplate">
+                <DockPanel Margin="0,1" ToolTip="{Binding Detail}" Background="Transparent">
+                    <local:Icon DockPanel.Dock="Left" Kind="{Binding Glyph}" Size="13" Margin="0,0,6,0" VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextDimBrush}"/>
+                    <Ellipse DockPanel.Dock="Right" Style="{StaticResource StateDot}" Margin="8,0,2,0" ToolTip="{Binding Verdict}"/>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="10.5" Margin="8,0,0,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextDimBrush}"/>
+                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </DockPanel>
+            </DataTemplate>
+
+            <!-- a grid numbering selection (Value: GridNumbering, Label): the 4 × 4 thumbnail with P01 lit, then the words -->
+            <DataTemplate x:Key="NumberingItem">
+                <StackPanel Orientation="Horizontal">
+                    <local:GridNumberingControl Numbering="{Binding Value}" Width="30" Height="30" Margin="0,1,8,1"/>
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- one line for each issue (ReadinessItem): the severity glyph, the first clause, a link to the place where the operator corrects it; the full message is the tooltip -->
+            <DataTemplate x:Key="IssueLine">
+                <DockPanel Margin="0,1" ToolTip="{Binding Full}">
+                    <local:Icon x:Name="Mark" DockPanel.Dock="Left" Kind="{Binding Glyph}" Size="12" Margin="0,0,6,0"
+                                Foreground="{DynamicResource TextDimBrush}"/>
+                    <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" FontSize="11" VerticalAlignment="Center"
+                               Visibility="{Binding HasGo, Converter={StaticResource BoolToVis}}">
+                        <Hyperlink Command="{Binding GoCommand}" Foreground="{DynamicResource AccentBrush}"
+                                   ToolTip="Go there"><Run Text="{Binding GoLabel, Mode=OneWay}"/> →</Hyperlink>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Short}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextBrush}"/>
+                </DockPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Kind}" Value="Error">
+                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource CritBrush}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Kind}" Value="Warning">
+                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+
+            <!-- empty-state hint: it is where a list or a form would be, and it tells what to do next -->
+            <Style x:Key="EmptyHint" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource TextFaintBrush}"/>
+                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="TextAlignment" Value="Center"/>
+                <Setter Property="LineHeight" Value="19"/>
+                <Setter Property="HorizontalAlignment" Value="Center"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="MaxWidth" Value="360"/>
+                <Setter Property="Margin" Value="24"/>
+                <Setter Property="IsHitTestVisible" Value="False"/>
+            </Style>
+
+            <!-- pane-resize splitters: not visible until the pointer is on them, accent tint while active -->
+            <Style TargetType="GridSplitter">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
+                <Setter Property="ShowsPreview" Value="False"/>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                    </Trigger>
+                    <Trigger Property="IsDragging" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- ══ Type ══ -->
+            <Style x:Key="Caption" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="10"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextFaintBrush}"/>
+                <Setter Property="Typography.Capitals" Value="AllSmallCaps"/>
+            </Style>
+
+            <Style x:Key="Mono" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="Consolas"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            </Style>
+
+            <!-- ══ Panes ══ -->
+            <Style x:Key="Pane" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource ContentBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="5"/>
+                <Setter Property="SnapsToDevicePixels" Value="True"/>
+            </Style>
+
+            <Style x:Key="PaneCaption" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}"/>
+                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                <Setter Property="Padding" Value="10,5"/>
+                <Setter Property="CornerRadius" Value="5,5,0,0"/>
+            </Style>
+
+            <Style x:Key="PaneTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            </Style>
+
+            <!-- ══ Buttons ══ -->
+            <Style TargetType="Button">
+                <Setter Property="Background" Value="{DynamicResource ButtonFaceBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                <Setter Property="Padding" Value="12,4"/>
+                <Setter Property="MinHeight" Value="24"/>
+                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}"
+                                    SnapsToDevicePixels="True">
+                                <!-- local:Glyph.Kind / .Trail put one of the icons of the app before / after the content -->
+                                <DockPanel HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                                    <local:Icon x:Name="Lead" DockPanel.Dock="Left" Kind="{Binding Path=(local:Glyph.Kind), RelativeSource={RelativeSource TemplatedParent}}" Size="{Binding FontSize, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,0,6,0"/>
+                                    <local:Icon x:Name="Trail" DockPanel.Dock="Right" Kind="{Binding Path=(local:Glyph.Trail), RelativeSource={RelativeSource TemplatedParent}}" Size="11" Margin="6,0,0,0"/>
+                                    <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                </DockPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="local:Glyph.Kind" Value="{x:Null}">
+                                    <Setter TargetName="Lead" Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                                <Trigger Property="local:Glyph.Trail" Value="{x:Null}">
+                                    <Setter TargetName="Trail" Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                                <Trigger Property="Content" Value="{x:Null}">
+                                    <Setter TargetName="Lead" Property="Margin" Value="0"/>
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.45"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentDarkBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Style>
+
+            <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Background" Value="{DynamicResource CritBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource CritDarkBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
