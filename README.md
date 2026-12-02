@@ -47,7 +47,8 @@ validates the program, use your accredited system for accredited tests.
 ## Emissions (preliminary)
 
 The two emissions areas have their own windows. They use the same tables, limit lines, equipment register,
-report templates and records functions. The laboratory of origin rehearsed them on a simulated receiver.
+report templates and records functions. The laboratory of origin rehearsed them on a simulated receiver and
+in chamber with a comb generator.
 Do not use them for an accredited test.
 
 - **Radiated emissions.** The Emissions window and the `caffeinated-emissions` tool operate a Keysight
