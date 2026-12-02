@@ -1,11 +1,14 @@
 # Caffeinated EMC
 
-**Open-source software that automates EMC tests in a laboratory. It also operates the old instruments that
-commercial software does not support.**
+**Open-source software that automates EMC tests in a laboratory: radiated immunity, radiated emissions and
+conducted emissions. It also operates the old instruments that commercial software does not support.**
 
 Caffeinated EMC does radiated RF immunity tests on the hardware of a laboratory: signal generators, power
 amplifiers, power meters, field probes and RF switch units. It operates GPIB instruments that are twenty
 years old. It also operates the LAN instruments that replace them.
+
+Caffeinated EMC also does radiated emissions scans and conducted emissions scans on an EMI receiver. These
+two areas are preliminary (refer to [Emissions](#emissions-preliminary)).
 
 > ⚠ **Safety.** Caffeinated EMC operates RF power amplifiers. A field probe that a laser supplies with power
 > can be connected. The limits, the watchdog and RF KILL are **software** interlocks. They do not replace
@@ -40,6 +43,38 @@ validates the program, use your accredited system for accredited tests.
   `caffeinated-selftest --verify` examines them. Refer to
   [docs/records-and-auditability.md](docs/records-and-auditability.md).
 - **It imports from EMC32**: devices, setups, calibration tables, correction tables and templates.
+
+## Emissions (preliminary)
+
+The two emissions areas have their own windows. They use the same tables, limit lines, equipment register,
+report templates and records functions. The laboratory of origin rehearsed them on a simulated receiver.
+Do not use them for an accredited test.
+
+- **Radiated emissions.** The Emissions window and the `caffeinated-emissions` tool operate a Keysight
+  N9038A MXE receiver and a Sunol mast and turntable.
+  - A template gives the bands, the detectors, the antenna factor, the cable loss, the preamplifier gain
+    and the limit lines.
+  - The program examines the plan before the run. It refuses a plan that the receiver cannot do.
+  - The prescan uses the EMI receiver application or the spectrum analyzer with maximum hold, at each
+    mast height, turntable angle and polarisation that the template gives.
+  - The program finds the peaks and compares them with the limit lines. You can also mark the points on
+    the chart.
+  - The finals measure each point with the detectors of the template. The program can turn the turntable
+    and move the mast to find the maximum.
+  - The program imports the factors, the limits and the setups of TDK Emissions Lab.
+  - Refer to [docs/emissions-scan.md](docs/emissions-scan.md) and
+    [docs/emissions-tdk-import.md](docs/emissions-tdk-import.md).
+- **Conducted emissions.** The Conducted window operates the same receiver with a LISN.
+  - A template gives the lines (L1, L2, L3, N), the frequency ranges, the correction factors and the
+    two limit lines (quasi-peak and average).
+  - The program stops at each line. You connect the LISN to that line, and then you continue.
+  - The prescan reads two traces in one scan. The program compares the peaks with the two limit lines.
+  - The finals measure at the markers. The record gives a result for each line and one for the test.
+  - The program refuses 0 dB of input attenuation unless the template permits it.
+  - Refer to [docs/conducted-emissions.md](docs/conducted-emissions.md).
+
+Each run writes a record with the scan data, the finals, a report and a SHA-256 manifest, as the immunity
+sessions do.
 
 ## How the program is different
 
@@ -119,6 +154,9 @@ in `tools\` have their own `build.cmd` ([docs/bench-tools.md](docs/bench-tools.m
 - [docs/architecture.md](docs/architecture.md): where the parts are, and what must not break.
 - [docs/field-calibration-standards.md](docs/field-calibration-standards.md): what each standard
   specifies for a field calibration.
+- [docs/emissions-scan.md](docs/emissions-scan.md): the radiated emissions scan, and what the program
+  sends to the receiver.
+- [docs/conducted-emissions.md](docs/conducted-emissions.md): the conducted emissions area.
 - [docs/records-and-auditability.md](docs/records-and-auditability.md): the records as ISO/IEC 17025
   sees them.
 - [docs/release-process.md](docs/release-process.md): how a release is made and identified.
@@ -129,11 +167,11 @@ in `tools\` have their own `build.cmd` ([docs/bench-tools.md](docs/bench-tools.m
 - **Radiated immunity.** IEC 61000-4-3 and ISO 11452-1/-2, and the product standards that refer to them.
 - **Conducted immunity (IEC 61000-4-6).** The design permits it, because the levelling engine controls
   an abstract quantity. There is no schedule for it.
-- **Radiated emissions.** This area is **preliminary**. It has a scan tool and an Emissions window for the
-  Keysight N9038A MXE with a Sunol positioner. It imports the factors and limits of TDK Emissions Lab.
-  The laboratory rehearsed it on a simulated twin. When this text was written, no real scan had given
-  data. Do not use this area for an accredited test.
-- **Conducted emissions.** This area is also preliminary. It operated only on the simulated twin.
+- **Radiated emissions.** This area is **preliminary**. The laboratory rehearsed it on a simulated
+  receiver and positioner. When this text was written, no real scan had given data. Do not use this area
+  for an accredited test.
+- **Conducted emissions.** This area is also **preliminary**. It operated only on the simulated receiver.
+  A comparison on a bench is necessary before it is more than preliminary.
 - **Support.** There is no support agreement. This is the tool of a laboratory that uses it, and the
   laboratory shares it. Issues, device profiles and drivers are welcome.
 
